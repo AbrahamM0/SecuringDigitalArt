@@ -1,0 +1,211 @@
+<div class="container-fluid p-0 min-vw-100 min-vh-100" style="position: fixed; top: 0; left: 0;">
+    <div class="row g-0 h-100 w-100">
+       @model WebApp.Models.RegisterViewModel
+
+@{
+    Layout = "_LayoutLogin";
+    ViewData["Title"] = "Registro";
+}
+
+<style>
+    :root {
+        --primary-dark: #212529;
+        --accent-soft: #f1f3f5;
+    }
+
+    body { background-color: #f8f9fa; min-height: 100vh; }
+    .main-wrapper { min-height: 100vh; display: flex; }
+    
+    .card-register {
+        width: 100%;
+        max-width: 500px;
+        background: #ffffff;
+        padding: 2.5rem;
+        border-radius: 1.5rem;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.06);
+        margin: 2rem 0;
+    }
+
+    .form-control {
+        padding: 0.6rem 1rem;
+        border-radius: 0.75rem;
+        border: 1.5px solid #e9ecef;
+        background-color: var(--accent-soft);
+    }
+
+    .form-control:focus {
+        background-color: #fff;
+        border-color: var(--primary-dark);
+        box-shadow: none;
+    }
+
+    .btn-method {
+        border: 1.5px solid #e9ecef;
+        border-radius: 1rem;
+        padding: 0.8rem;
+        transition: all 0.2s ease;
+        background: white;
+        text-align: center;
+        cursor: pointer;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .btn-method:hover {
+        border-color: var(--primary-dark);
+        background-color: #f8f9fa;
+        transform: translateY(-2px);
+    }
+
+    .btn-method i {
+        font-size: 1.3rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .info-side {
+        background-color: #000000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        overflow: hidden; 
+        color: white;
+    }
+
+    .side-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+
+
+    @@media (max-width: 768px) {
+        .info-side { display: none; }
+        .main-wrapper { display: block; }
+    }
+
+</style>
+
+<div class="container-fluid p-0">
+    <div class="row g-0 main-wrapper">
+        
+        <div class="col-md-6 d-flex align-items-center justify-content-center p-4">
+            <div class="card-register">
+                <div class="mb-4">
+                    <h3 class="fw-bold mb-1">Crea tu cuenta</h3>
+                    <p class="text-muted small">Completa tus datos para empezar.</p>
+                </div>
+
+                <form id="registerForm" asp-action="Register" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+                    
+                    <input type="hidden" asp-for="MetodoConfirmacion" id="selectedMethod" />
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Nombre" class="form-label small fw-bold">Nombre</label>
+                            <input asp-for="Nombre" class="form-control" placeholder="Tu nombre" />
+                            <span asp-validation-for="Nombre" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="usuario" class="form-label small fw-bold">Usuario</label>
+                            <input asp-for="usuario" class="form-control" placeholder="Username" />
+                            <span asp-validation-for="usuario" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-7">
+                            <label asp-for="Correo" class="form-label small fw-bold">Email</label>
+                            <input asp-for="Correo" class="form-control" placeholder="correo@ejemplo.com" />
+                            <span asp-validation-for="Correo" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="Telefono" class="form-label small fw-bold">Teléfono</label>
+                            <input asp-for="Telefono" class="form-control" placeholder="55 1234 5678" />
+                            <span asp-validation-for="Telefono" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Rol" class="form-label small fw-bold">Soy…</label>
+                            <select asp-for="Rol" class="form-select">
+                                <option value="">Selecciona tu rol</option>
+                                <option value="cliente">Cliente (solicito pinturas)</option>
+                                <option value="artista">Artista digital (creo las pinturas)</option>
+                                <option value="abogado">Abogado del artista (resguardo contratos)</option>
+                            </select>
+                            <span asp-validation-for="Rol" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="password" class="form-label small fw-bold">Contraseña</label>
+                            <input asp-for="password" type="password" class="form-control" />
+                            <span asp-validation-for="password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label small fw-bold">Confirmar</label>
+                            <input asp-for="ConfirmPassword" type="password" class="form-control" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <hr class="my-4 text-muted opacity-25">
+
+                    <p class="small fw-bold text-center mb-3 text-secondary text-uppercase" style="letter-spacing: 1px;">
+                        Finalizar registro vía:
+                    </p>
+                    
+                    <div class="row g-3 mb-4">
+                        <div class="col-6">
+                            <button type="button" onclick="submitRegister('correo')" class="btn-method">
+                                <i class="bi bi-envelope-check text-primary"></i>
+                                <span class="small fw-bold">Email</span>
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button type="button" onclick="showUnavailable()" class="btn-method">
+                                <i class="bi bi-phone text-success"></i>
+                                <span class="small fw-bold">WhatsApp</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <p class="small text-muted">¿Ya tienes cuenta? 
+                            <a asp-controller="Login" asp-action="Index" class="fw-bold text-dark text-decoration-none">Inicia sesión</a>
+                        </p>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-6 info-side p-5 text-center">
+            <div style="max-width: 400px;">
+                <i class="bi bi-shield-lock mb-4 d-block" style="font-size: 4rem; opacity: 0.5;"></i>
+               <h1 class="display-5 fw-bold mb-3">Crear Cuenta</h1>
+                <p class="lead opacity-75">
+                    Crea tu cuenta de forma rápida y segura. Elige cómo quieres recibir tu código de confirmación para activar tu cuenta al instante.
+                </p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function submitRegister(method) {
+            const form = document.getElementById('registerForm');
+            if ($(form).valid()) {
+                document.getElementById('selectedMethod').value = method;
+                form.submit();
+            }
+        }
+
+        function showUnavailable() {
+            alert('WhatsApp estará disponible pronto. Por ahora usa la confirmación por correo.');
+        }
+    </script>
+}

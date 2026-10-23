@@ -1,0 +1,51 @@
+@model List<WebApp.Models.ArchivoItem>
+@{
+    ViewData["Title"] = "Mis archivos";
+}
+
+<div class="container py-5" style="max-width: 1000px;">
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+        <div>
+            <h1 class="fw-bold mb-1" style="letter-spacing:-0.04em;">Mis archivos</h1>
+        </div>
+        @if ((string)ViewBag.Rol != "abogado")
+        {
+            <a class="btn btn-dark rounded-pill px-4" asp-action="Subir">Subir y cifrar archivo</a>
+        }
+    </div>
+
+    @if (TempData["Ok"] != null) { <div class="alert alert-success">@TempData["Ok"]</div> }
+    @if (TempData["Error"] != null) { <div class="alert alert-warning">@TempData["Error"]</div> }
+
+    @if (Model.Count == 0)
+    {
+        <div class="border rounded-4 p-5 text-center text-muted">Todavía no hay archivos. Sube el primero.</div>
+    }
+    else
+    {
+        <div class="table-responsive border rounded-4">
+            <table class="table align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Tipo</th><th>Archivo</th><th>Subido por</th><th>Pueden abrirlo</th><th>Firmas</th><th>Fecha</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td><span class="badge text-bg-dark text-capitalize">@a.Tipo</span></td>
+                        <td>@a.Nombre</td>
+                        <td>@a.Propietario</td>
+                        <td>@string.Join(", ", a.Destinatarios)</td>
+                        <td>
+                            @if (a.Firmantes.Count == 0) { <span class="text-muted">sin firmar</span> }
+                            else { foreach (var f in a.Firmantes) { <span class="badge text-bg-success me-1">@f</span> } }
+                        </td>
+                        <td class="text-nowrap">@a.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-end"><a class="btn btn-outline-dark btn-sm rounded-pill" asp-action="Detalle" asp-route-id="@a.Id">Abrir</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

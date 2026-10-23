@@ -1,0 +1,95 @@
+@model WebApp.Models.SubirArchivoViewModel
+@{
+    ViewData["Title"] = "Subir archivo";
+}
+
+<div class="container py-5" style="max-width: 720px;">
+    <a asp-action="Index" class="text-decoration-none text-muted">&larr; Mis archivos</a>
+    <h1 class="fw-bold mt-2 mb-1" style="letter-spacing:-0.04em;">Subir y cifrar</h1>
+    <p class="text-muted mb-4">Tu rol: <span class="badge text-bg-dark text-capitalize">@Model.Rol</span></p>
+
+    @if (Model.TiposPermitidos.Count == 0)
+    {
+        <div class="alert alert-info">
+            El abogado no sube archivos: recibe y resguarda los contratos que firman el cliente y el artista.
+            Los verás en <a asp-action="Index">Mis archivos</a>.
+        </div>
+    }
+    else
+    {
+        <form asp-action="Subir" method="post" enctype="multipart/form-data" class="border rounded-4 p-4">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Tipo" class="form-label fw-semibold">¿Qué vas a subir?</label>
+                <select asp-for="Tipo" class="form-select" id="tipo">
+                    <option value="">Selecciona…</option>
+                    @foreach (var t in Model.TiposPermitidos)
+                    {
+                        <option value="@t">
+                            @(t switch
+                            {
+                                "contrato" => "Contrato (lo firman cliente y artista; se resguarda con el abogado)",
+                                "foto" => "Fotografía de referencia (solo para el artista)",
+                                "pintura" => "Pintura final (solo para el cliente)",
+                                _ => t
+                            })
+                        </option>
+                    }
+                </select>
+                <span asp-validation-for="Tipo" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Archivo" class="form-label fw-semibold">Archivo</label>
+                <input asp-for="Archivo" type="file" class="form-control" />
+                <span asp-validation-for="Archivo" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Contraparte" class="form-label fw-semibold">@Model.EtiquetaContraparte</label>
+                <select asp-for="Contraparte" class="form-select">
+                    <option value="">Selecciona…</option>
+                    @foreach (var u in Model.Contrapartes)
+                    {
+                        <option value="@u.Usuario">@u.Nombre (@u.Usuario)</option>
+                    }
+                </select>
+                @if (Model.Contrapartes.Count == 0)
+                {
+                    <div class="form-text text-danger">Todavía no hay ningún @Model.EtiquetaContraparte.ToLower() registrado.</div>
+                }
+                <span asp-validation-for="Contraparte" class="text-danger"></span>
+            </div>
+
+            <div class="mb-4" id="bloqueAbogado" style="display:none;">
+                <label asp-for="Abogado" class="form-label fw-semibold">Abogado del artista</label>
+                <select asp-for="Abogado" class="form-select">
+                    <option value="">Selecciona…</option>
+                    @foreach (var u in Model.Abogados)
+                    {
+                        <option value="@u.Usuario">@u.Nombre (@u.Usuario)</option>
+                    }
+                </select>
+                @if (Model.Abogados.Count == 0)
+                {
+                    <div class="form-text text-danger">Todavía no hay ningún abogado registrado.</div>
+                }
+                <span asp-validation-for="Abogado" class="text-danger"></span>
+            </div>
+
+            <p class="small text-muted">El archivo se cifra con AES-256 y se firma con tu llave privada (RSA-PSS) al subirlo.</p>
+            <button type="submit" class="btn btn-dark rounded-pill px-4">Cifrar, firmar y guardar</button>
+        </form>
+    }
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const tipo = document.getElementById('tipo');
+        const bloque = document.getElementById('bloqueAbogado');
+        function actualizar() { if (bloque && tipo) bloque.style.display = tipo.value === 'contrato' ? 'block' : 'none'; }
+        if (tipo) { tipo.addEventListener('change', actualizar); actualizar(); }
+    </script>
+}

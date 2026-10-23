@@ -1,0 +1,162 @@
+﻿
+<div class="container-fluid p-0 min-vw-100 min-vh-100" style="position: fixed; top: 0; left: 0;">
+    <div class="row g-0 h-100 w-100">
+        @model WebApp.Models.LoginViewModel
+
+@{
+    Layout = "_LayoutLogin";
+    ViewData["Title"] = "Login";
+}
+
+<style>
+    :root {
+        --crypto-green: #00ff41;
+        --dark-panel: #121212;
+        --light-panel: #f8f9fa;
+        --border-color: #e0e0e0;
+    }
+
+    html, body {
+         --light-panel: #ffffff;
+        height: 100%;
+        margin: 0;
+    }
+
+    .main-viewport {
+        min-height: 100vh;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .row-full {
+        min-height: 100vh;
+    }
+
+    .login-panel {
+        background-color: var(--light-panel);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+    }
+
+    .card-login {
+        width: 100%;
+        max-width: 420px;
+        background: #ffffff;
+        padding: 2.5rem;
+        border-radius: 20px;
+        box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+        border: none;
+    }
+
+    .card-login h2 {
+        letter-spacing: -0.04em;
+    }
+
+    .form-control {
+        border-radius: 10px;
+        padding: 0.75rem;
+        border: 1px solid var(--border-color);
+    }
+
+    .form-control:focus {
+        border-color: #111;
+        box-shadow: none;
+    }
+
+    .visual-panel {
+      
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        overflow: hidden;
+    }
+
+    .image-box {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .custom-image {
+        width: 80%;
+        max-width: 760px;
+        max-height: 82vh;
+        object-fit: cover;
+    }
+
+    @@media (max-width: 768px) {
+        .visual-panel {
+            display: none;
+        }
+
+        .login-panel {
+            min-height: 100vh;
+        }
+    }
+</style>
+
+<div class="container-fluid p-0 main-viewport">
+    <div class="row g-0 row-full">
+
+        <div class="col-md-6 login-panel">
+            <div class="card-login">
+                <div class="text-center mb-4">
+                    <h2 class="fw-bold">Bienvenido</h2>
+                    <p class="text-muted mb-0">Ingresa tus credenciales</p>
+                </div>
+
+                <form asp-action="Index" method="post" novalidate>
+                    <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                    @if (TempData["RegistroExitoso"] != null)
+                    {
+                        <div class="alert alert-success py-2 small" role="alert">
+                            @TempData["RegistroExitoso"]
+                        </div>
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="usuario" class="form-label small fw-bold">Usuario</label>
+                        <input asp-for="usuario" class="form-control" placeholder="nombre@ejemplo.com" />
+                        <span asp-validation-for="usuario" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="password" class="form-label small fw-bold">Contraseña</label>
+                        <input asp-for="password" type="password" class="form-control" placeholder="••••••••" />
+                        <span asp-validation-for="password" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-dark btn-lg shadow-sm" style="border-radius: 12px;">
+                            Entrar
+                        </button>
+                    </div>
+
+                    <div class="mt-4 text-center">
+                        <a asp-action="Register" class="text-decoration-none text-muted small me-3">Crear cuenta</a>
+                        <a asp-action="ForgotPassword" class="text-decoration-none text-muted small">¿Olvidaste tu contraseña?</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-6 visual-panel">
+            <div class="image-box">
+                <img src="~/images/paint2.png"
+                     alt="Imagen"
+                     class="custom-image" />
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

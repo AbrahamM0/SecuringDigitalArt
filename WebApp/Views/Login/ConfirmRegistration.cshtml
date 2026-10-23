@@ -1,0 +1,52 @@
+﻿@model WebApp.Models.ConfirmRegistrationViewModel
+
+@{
+    Layout = "_LayoutLogin";
+    ViewData["Title"] = "Confirmacion";
+}
+
+<div class="container-fluid p-0 min-vw-100 min-vh-100" style="position: fixed; top: 0; left: 0;">
+    <div class="row g-0 h-100 w-100">
+        <div class="col-md-6 d-flex align-items-center justify-content-center">
+            <div class="card" style="width: 25rem; background: white; padding: 30px 25px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.3);">
+                <h4 class="mb-3">Confirma tu registro</h4>
+
+                @if (TempData["DeliveryMessage"] != null)
+                {
+                    <div class="alert alert-info py-2">@TempData["DeliveryMessage"]</div>
+                }
+
+                @if (TempData["DeliveryLink"] != null)
+                {
+                    <a class="btn btn-outline-dark w-100 mb-3" href="@TempData["DeliveryLink"]">Abrir enlace de confirmacion</a>
+                }
+
+                <form asp-action="ConfirmRegistration" method="post" novalidate>
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+                    <div class="mb-4">
+                        <label asp-for="Codigo" class="form-label fw-semibold">Codigo</label>
+                        <input asp-for="Codigo" class="form-control" inputmode="numeric" autocomplete="one-time-code" />
+                        <span asp-validation-for="Codigo" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-dark btn-lg fw-semibold">Finalizar registro</button>
+                        <a asp-controller="Login" asp-action="Register" class="btn btn-outline-secondary">Volver</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-md-6 bg-dark d-flex align-items-center justify-content-center">
+            <div class="text-center text-white px-5">
+                <h1 class="display-6 fw-semibold">Revisa tu confirmacion</h1>
+                <p class="lead mb-0">Usa el codigo o el enlace para activar tu cuenta.</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

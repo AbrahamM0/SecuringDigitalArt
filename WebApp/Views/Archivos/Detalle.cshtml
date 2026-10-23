@@ -1,0 +1,81 @@
+@model WebApp.Models.DetalleArchivoViewModel
+@{
+    ViewData["Title"] = Model.Archivo.Nombre;
+    var a = Model.Archivo;
+}
+
+<div class="container py-5" style="max-width: 760px;">
+    <a asp-action="Index" class="text-decoration-none text-muted">&larr; Mis archivos</a>
+
+    <div class="d-flex align-items-center gap-2 mt-2 mb-4">
+        <span class="badge text-bg-dark text-capitalize">@a.Tipo</span>
+        <h1 class="fw-bold mb-0 fs-2" style="letter-spacing:-0.03em;">@a.Nombre</h1>
+    </div>
+
+    @if (TempData["Ok"] != null) { <div class="alert alert-success">@TempData["Ok"]</div> }
+    @if (TempData["Error"] != null) { <div class="alert alert-warning">@TempData["Error"]</div> }
+    @if (TempData["Seguridad"] != null)
+    {
+        <div class="alert alert-danger">
+            <strong>Alerta de seguridad.</strong> @TempData["Seguridad"]
+            <div class="small mt-1">El archivo no se descifró.</div>
+        </div>
+    }
+
+    <dl class="row border rounded-4 p-4 mb-4">
+        <dt class="col-sm-4">Subido por</dt><dd class="col-sm-8">@a.Propietario</dd>
+        <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@a.Fecha.ToString("dd/MM/yyyy HH:mm")</dd>
+        <dt class="col-sm-4">Pueden abrirlo</dt>
+        <dd class="col-sm-8">
+            @foreach (var d in a.Destinatarios)
+            {
+                <span class="me-2">@d <span class="text-muted small">(@(a.Roles.TryGetValue(d, out var rr) ? rr : ""))</span></span>
+            }
+        </dd>
+        <dt class="col-sm-4">Firmado por</dt>
+        <dd class="col-sm-8">
+            @if (a.Firmantes.Count == 0) { <span class="text-muted">nadie todavía</span> }
+            else { foreach (var f in a.Firmantes) { <span class="badge text-bg-success me-1">@f</span> } }
+        </dd>
+        <dt class="col-sm-4">Firmas pendientes</dt>
+        <dd class="col-sm-8">
+            @if (Model.Pendientes.Count == 0) { <span class="text-success">Completo ✔</span> }
+            else { foreach (var p in Model.Pendientes) { <span class="badge text-bg-secondary me-1">@p</span> } }
+        </dd>
+    </dl>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (Model.PuedeFirmar)
+        {
+            <form asp-action="Firmar" asp-route-id="@a.Id" method="post">
+                <button class="btn btn-dark rounded-pill px-4">Firmar</button>
+            </form>
+        }
+        @if (Model.PuedeAbrir)
+        {
+            <form asp-action="Verificar" asp-route-id="@a.Id" method="post">
+                <button class="btn btn-outline-dark rounded-pill px-4">Verificar</button>
+            </form>
+            <form asp-action="Descargar" asp-route-id="@a.Id" method="post">
+                <button class="btn btn-outline-dark rounded-pill px-4">Verificar y descargar</button>
+            </form>
+        }
+        else
+        {
+            <span class="text-muted align-self-center">No eres destinatario: no puedes descifrarlo.</span>
+        }
+    </div>
+
+    @if (Model.EsPropietario)
+    {
+        <hr class="my-5" />
+        <div class="border border-danger-subtle rounded-4 p-4">
+            <h2 class="fs-6 fw-bold text-danger">Demostración de ataque</h2>
+            <p class="small text-muted mb-3">Cambia 1 solo bit del archivo cifrado guardado. Después pulsa «Verificar»: la firma RSA-PSS dejará de ser válida. Esto daña el archivo de forma permanente; úsalo con un archivo de prueba.</p>
+            <form asp-action="Alterar" asp-route-id="@a.Id" method="post"
+                  onsubmit="return confirm('Se alterará 1 bit del archivo cifrado. ¿Continuar?');">
+                <button class="btn btn-outline-danger btn-sm rounded-pill">Simular alteración de 1 bit</button>
+            </form>
+        </div>
+    }
+</div>
