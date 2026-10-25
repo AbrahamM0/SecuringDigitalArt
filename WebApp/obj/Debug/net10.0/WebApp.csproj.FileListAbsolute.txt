@@ -56,9 +56,7 @@
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/scopedcss/Views/Shared/_Layout.cshtml.rz.scp.css
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/scopedcss/bundle/WebApp.styles.css
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/scopedcss/projectbundle/WebApp.bundle.scp.css
-/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/compressed/cyyammxk5f-{0}-lugek5hnai-lugek5hnai.gz
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/compressed/r0eh6qul5j-{0}-drj2vm1jct-drj2vm1jct.gz
-/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/compressed/1jikzyrt1a-{0}-61n19gt1b8-61n19gt1b8.gz
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/compressed/gd9znr7z8k-{0}-fr7q2aak1r-fr7q2aak1r.gz
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/compressed/siwt0tsb8r-{0}-bqjiyaj88i-bqjiyaj88i.gz
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/compressed/lfp1ivp953-{0}-c2jlpeoesf-c2jlpeoesf.gz
@@ -132,3 +130,5 @@
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/WebApp.pdb
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/WebApp.genruntimeconfig.cache
 /Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/ref/WebApp.dll
+/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/WebApp.sourcelink.json
+/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/Debug/net10.0/compressed/v9hccnyult-{0}-fbuey601nr-fbuey601nr.gz
