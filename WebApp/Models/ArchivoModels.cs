@@ -13,6 +13,13 @@ namespace WebApp.Models
         public List<string> Firmantes { get; set; } = new();
         // usuario -> rol (cliente | artista | abogado) de cada destinatario
         public Dictionary<string, string> Roles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Quienes DEBEN firmar: en un contrato, cliente y artista; en foto/pintura, quien la sube.</summary>
+        public List<string> Requeridos => Tipo == "contrato"
+            ? Destinatarios.Where(d => Roles.TryGetValue(d, out var r) && (r == "cliente" || r == "artista")).ToList()
+            : new List<string> { Propietario };
+
+        public List<string> Pendientes => Requeridos.Except(Firmantes, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public class UsuarioOpcion
@@ -52,5 +59,7 @@ namespace WebApp.Models
         public bool PuedeFirmar { get; set; }
         public bool PuedeAbrir { get; set; }
         public List<string> Pendientes { get; set; } = new();
+        public int FirmasRequeridas { get; set; }
+        public int FirmasCompletas => FirmasRequeridas - Pendientes.Count;
     }
 }

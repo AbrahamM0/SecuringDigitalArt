@@ -1,215 +1,142 @@
-﻿@model List<WebApp.Models.ArchivoItem>
 @{
-    ViewData["Title"] = "Securing Digital Art";
+    ViewData["Title"] = "Inicio";
+    bool dentro = User.Identity?.IsAuthenticated == true;
 }
 
-<style>
-    :root {
-        --text: #111111;
-        --muted: #5f5f5f;
-        --line: rgba(0,0,0,0.08);
-        --soft: #f7f7f7;
-    }
-
-    .hero-wrap {
-        background: #ffffff;
-        min-height: calc(100vh - 72px);
-        padding: 3rem 1.25rem 2rem;
-    }
-
-    .hero-grid {
-        display: grid;
-        grid-template-columns: 1.05fr 0.95fr;
-        gap: 2rem;
-        align-items: center;
-        min-height: calc(100vh - 140px);
-    }
-
-    .hero-title {
-        font-size: clamp(3rem, 6.5vw, 5.8rem);
-        line-height: 0.95;
-        letter-spacing: -0.07em;
-        font-weight: 800;
-        color: var(--text);
-        margin-bottom: 1.25rem;
-    }
-
-    .hero-text {
-        font-size: clamp(1.05rem, 1.5vw, 1.3rem);
-        line-height: 1.8;
-        color: var(--muted);
-        max-width: 560px;
-        margin-bottom: 2rem;
-    }
-
-    .hero-actions {
-        display: flex;
-        gap: 1rem;
-        flex-wrap: wrap;
-    }
-
-    .btn-main {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.55rem;
-        padding: 0.95rem 1.35rem;
-        border-radius: 999px;
-        background: #111;
-        color: #fff;
-        text-decoration: none;
-        border: 1px solid #111;
-        font-weight: 600;
-        transition: transform .2s ease, opacity .2s ease;
-    }
-
-    .btn-main:hover {
-        color: #fff;
-        opacity: 0.95;
-        transform: translateY(-2px);
-    }
-
-  
-
-    .hero-main-image {
-        width: 100%;
-        max-width: 720px;
-        object-fit: contain;
-    }
-
-    .content-section {
-        padding: 5rem 1.25rem;
-        background: #fff;
-    }
-
-    .story-layout {
-        display: grid;
-        grid-template-columns: 0.9fr 1.1fr;
-        gap: 4rem;
-        align-items: center;
-    }
-
-    .story-image-side {
-        position: relative;
-    }
-
-    .story-image {
-        width: 100%;
-       
-        object-fit: cover;
-       
-    }
-
-    .story-text-side {
-        max-width: 720px;
-    }
-
-    .story-tag {
-        display: inline-block;
-        padding: 0.5rem 1rem;
-        border-radius: 999px;
-        background: #f5f5f5;
-        color: #555;
-        font-size: 0.9rem;
-        margin-bottom: 1rem;
-    }
-
-    .section-title {
-        font-size: clamp(2rem, 4vw, 4rem);
-        line-height: 1;
-        letter-spacing: -0.05em;
-        font-weight: 800;
-        color: var(--text);
-        margin-bottom: 1.5rem;
-    }
-
-    .story-text {
-        font-size: 1.05rem;
-        line-height: 2;
-        color: var(--muted);
-        margin-bottom: 1.4rem;
-    }
-
-    @@media (max-width: 991px) {
-
-        .hero-grid {
-            grid-template-columns: 1fr;
-            gap: 3rem;
-            min-height: auto;
-        }
-
-        .story-layout {
-            grid-template-columns: 1fr;
-            gap: 2.5rem;
-        }
-
-        .hero-main-image {
-            max-width: 420px;
-        }
-    }
-
-    @@media (max-width: 576px) {
-
-        .hero-wrap {
-            padding-top: 2rem;
-        }
-
-        .hero-actions {
-            flex-direction: column;
-            align-items: stretch;
-        }
-
-        .btn-main {
-            width: 100%;
-        }
-
-        .story-image {
-            max-height: 450px;
-        }
-    }
-</style>
-
-<div class="hero-wrap">
-
-    <div class="container">
-
-        <div class="hero-grid">
-
-            <!-- TEXTO HERO -->
-            <section>
-
-                <h1 class="hero-title">
-                    Securing Digital Art
-                </h1>
-
-                <p class="hero-text">
-                    Hola, aqui es seguro para que hagas tu papeleo y eso. 
-                </p>
-
-                <div class="hero-actions">
-
-                    <a class="btn-main" asp-area="" asp-controller="Archivos" asp-action="Index">Ver mis archivos</a>
-
-                </div>
-
-            </section>
-
-
-            <section class="hero-visual">
-
-                <img src="~/images/paint.png"
-                     alt="Hero Image"
-                     class="hero-main-image" style="width: auto; padding-left: 20%;" />
-
-            </section>
-
+<section class="sda-hero">
+    <div>
+        <h1>Lo que se firma aquí, nadie puede cambiarlo.</h1>
+        <p class="sda-lead">
+            Contratos, fotos de referencia y pinturas viajan cifrados y firmados.
+            Cada persona ve solo lo que le toca, y cualquiera puede comprobar que nada se alteró.
+        </p>
+        <div class="sda-hero-acciones">
+            @if (dentro)
+            {
+                <a class="sda-btn sda-btn-azul" asp-controller="Archivos" asp-action="Index">Ver mis archivos</a>
+                @if ((string?)ViewBag.Rol != "abogado")
+                {
+                    <a class="sda-btn sda-btn-borde" asp-controller="Archivos" asp-action="Subir">
+                        <svg class="sda-icono"><use href="#i-subir" /></svg> Subir un archivo
+                    </a>
+                }
+            }
+            else
+            {
+                <a class="sda-btn sda-btn-azul" asp-controller="Login" asp-action="Register">Crear mi cuenta</a>
+                <a class="sda-btn sda-btn-borde" asp-controller="Login" asp-action="Index">Ya tengo cuenta</a>
+            }
         </div>
-
     </div>
 
-</div>
+    <div class="sda-lienzo">
+        <div>
+            <img src="~/images/paint.png" alt="Pintura digital protegida" />
+        </div>
 
-@section Scripts {
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-}
+        @* <!-- Ejemplo de lo que recibe el cliente al abrir su pintura -->
+        <aside class="sda-certificado" aria-label="Ejemplo de entrega verificada">
+            <div class="sda-cert-cab">
+                <svg width="46" height="46" aria-hidden="true"><use href="#sello-ok" /></svg>
+                <div>
+                    <strong>Entrega verificada</strong>
+                    <span>retrato_final.png</span>
+                </div>
+            </div>
+            <div class="sda-cert-fila"><span>Firmada por</span><b>mara <span class="sda-rol sda-rol-artista" style="padding:.1rem .5rem .1rem .4rem;font-size:.75rem;">artista</span></b></div>
+            <div class="sda-cert-fila"><span>La abre</span><b>luis <span class="sda-rol sda-rol-cliente" style="padding:.1rem .5rem .1rem .4rem;font-size:.75rem;">cliente</span></b></div>
+            <div class="sda-cert-fila"><span>Cambios desde la firma</span><b style="color:var(--verde)"><svg class="sda-icono"><use href="#i-check" /></svg> Ninguno</b></div>
+        </aside> *@
+    </div>
+</section>
+
+<hr style=" width: 80%;
+  max-width: 900px;
+  height: 2px;
+  border: none;
+  background: #aaaaab;
+  margin: 24px auto;" />
+
+<section class="sda-seccion">
+    <h2>Un encargo, tres momentos protegidos</h2>
+    <p class="sda-sub">Quién puede abrir cada archivo está decidido desde el principio. No hay que acordarse de nada.</p>
+
+    <div class="sda-momentos">
+        <article class="sda-momento">
+            <div class="sda-ico-tile"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-earmark-text" viewBox="0 0 16 16">
+  <path d="M5.5 7a.5.5 0 0 0 0 1h5a.5.5 0 0 0 0-1zM5 9.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0 2a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5"/>
+  <path d="M9.5 0H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V4.5zm0 1v2A1.5 1.5 0 0 0 11 4.5h2V14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z"/>
+</svg></div>
+            <h3>01. El contrato</h3>
+            <p>Cliente y artista lo firman. El abogado lo guarda y solo puede abrirlo cuando ya lo firmaron los dos.</p>
+            <div class="sda-quien">
+                <small>Lo abren</small>
+                <span class="sda-persona"><span class="sda-avatar sda-avatar-cliente">C</span>cliente</span>
+                <span class="sda-persona"><span class="sda-avatar sda-avatar-artista">A</span>artista</span>
+                <span class="sda-persona"><span class="sda-avatar sda-avatar-abogado">L</span>abogado</span>
+            </div>
+        </article>
+
+        <article class="sda-momento">
+            <div class="sda-ico-tile"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-richtext" viewBox="0 0 16 16">
+  <path d="M7 4.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0m-.861 1.542 1.33.886 1.854-1.855a.25.25 0 0 1 .289-.047l1.888.974V7.5a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V7s1.54-1.274 1.639-1.208M5 9a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1z"/>
+  <path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zm10-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1"/>
+</svg></div>
+            <h3>02. Las fotos de referencia</h3>
+            <p>El cliente las comparte solo con el artista. Nadie más puede verlas, tampoco el abogado.</p>
+            <div class="sda-quien">
+                <small>Lo abren</small>
+                <span class="sda-persona"><span class="sda-avatar sda-avatar-cliente">C</span>cliente</span>
+                <span class="sda-persona"><span class="sda-avatar sda-avatar-artista">A</span>artista</span>
+                <span class="sda-persona no"><span class="sda-avatar">L</span>abogado</span>
+            </div>
+        </article>
+
+        <article class="sda-momento">
+            <div class="sda-ico-tile"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-image" viewBox="0 0 16 16">
+  <path d="M6.002 5.5a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0"/>
+  <path d="M2.002 1a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2zm12 1a1 1 0 0 1 1 1v6.5l-3.777-1.947a.5.5 0 0 0-.577.093l-3.71 3.71-2.66-1.772a.5.5 0 0 0-.63.062L1.002 12V3a1 1 0 0 1 1-1z"/>
+</svg></div>
+            <h3>03. La pintura final</h3>
+            <p>El artista la entrega firmada. El cliente la abre y comprueba que es del artista y que nadie la tocó.</p>
+            <div class="sda-quien">
+                <small>Lo abren</small>
+                <span class="sda-persona"><span class="sda-avatar sda-avatar-cliente">C</span>cliente</span>
+                <span class="sda-persona"><span class="sda-avatar sda-avatar-artista">A</span>artista</span>
+                <span class="sda-persona no"><span class="sda-avatar">L</span>abogado</span>
+            </div>
+        </article>
+    </div>
+</section>
+
+@* <section class="sda-contraste">
+    <div class="sda-seccion">
+        <h2>Si alguien cambia un solo detalle, lo sabrás.</h2>
+        <p class="sda-sub">Cada archivo se comprueba al abrirlo. Si algo no coincide, no se abre.</p>
+
+        <div class="sda-duelo">
+            <div class="sda-resultado sda-res-ok">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-patch-check sda-sello-g" viewBox="0 0 16 16">
+  <path fill-rule="evenodd" d="M10.354 6.146a.5.5 0 0 1 0 .708l-3 3a.5.5 0 0 1-.708 0l-1.5-1.5a.5.5 0 1 1 .708-.708L7 8.793l2.646-2.647a.5.5 0 0 1 .708 0"/>
+  <path d="m10.273 2.513-.921-.944.715-.698.622.637.89-.011a2.89 2.89 0 0 1 2.924 2.924l-.01.89.636.622a2.89 2.89 0 0 1 0 4.134l-.637.622.011.89a2.89 2.89 0 0 1-2.924 2.924l-.89-.01-.622.636a2.89 2.89 0 0 1-4.134 0l-.622-.637-.89.011a2.89 2.89 0 0 1-2.924-2.924l.01-.89-.636-.622a2.89 2.89 0 0 1 0-4.134l.637-.622-.011-.89a2.89 2.89 0 0 1 2.924-2.924l.89.01.622-.636a2.89 2.89 0 0 1 4.134 0l-.715.698a1.89 1.89 0 0 0-2.704 0l-.92.944-1.32-.016a1.89 1.89 0 0 0-1.911 1.912l.016 1.318-.944.921a1.89 1.89 0 0 0 0 2.704l.944.92-.016 1.32a1.89 1.89 0 0 0 1.912 1.911l1.318-.016.921.944a1.89 1.89 0 0 0 2.704 0l.92-.944 1.32.016a1.89 1.89 0 0 0 1.911-1.912l-.016-1.318.944-.921a1.89 1.89 0 0 0 0-2.704l-.944-.92.016-1.32a1.89 1.89 0 0 0-1.912-1.911z"/>
+</svg>
+                <div>
+                    <span class="sda-nombre-arch">contrato.pdf</span>
+                    <h3>Verificado</h3>
+                    <p>Las firmas son válidas. El archivo es exactamente el que firmaron.</p>
+                </div>
+            </div>
+            <div class="sda-resultado sda-res-mal">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-patch-exclamation sda-sello-g" viewBox="0 0 16 16">
+  <path d="M7.001 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0M7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.553.553 0 0 1-1.1 0z"/>
+  <path d="m10.273 2.513-.921-.944.715-.698.622.637.89-.011a2.89 2.89 0 0 1 2.924 2.924l-.01.89.636.622a2.89 2.89 0 0 1 0 4.134l-.637.622.011.89a2.89 2.89 0 0 1-2.924 2.924l-.89-.01-.622.636a2.89 2.89 0 0 1-4.134 0l-.622-.637-.89.011a2.89 2.89 0 0 1-2.924-2.924l.01-.89-.636-.622a2.89 2.89 0 0 1 0-4.134l.637-.622-.011-.89a2.89 2.89 0 0 1 2.924-2.924l.89.01.622-.636a2.89 2.89 0 0 1 4.134 0l-.715.698a1.89 1.89 0 0 0-2.704 0l-.92.944-1.32-.016a1.89 1.89 0 0 0-1.911 1.912l.016 1.318-.944.921a1.89 1.89 0 0 0 0 2.704l.944.92-.016 1.32a1.89 1.89 0 0 0 1.912 1.911l1.318-.016.921.944a1.89 1.89 0 0 0 2.704 0l.92-.944 1.32.016a1.89 1.89 0 0 0 1.911-1.912l-.016-1.318.944-.921a1.89 1.89 0 0 0 0-2.704l-.944-.92.016-1.32a1.89 1.89 0 0 0-1.912-1.911z"/>
+</svg>
+                <div>
+                    <span class="sda-nombre-arch">contrato.pdf</span>
+                    <h3>Alterado</h3>
+                    <p>El archivo cambió después de firmarse. No se abrió y se avisó a los participantes.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section> *@

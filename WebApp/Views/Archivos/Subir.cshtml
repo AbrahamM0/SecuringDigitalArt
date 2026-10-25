@@ -2,94 +2,133 @@
 @{
     ViewData["Title"] = "Subir archivo";
 }
-
-<div class="container py-5" style="max-width: 720px;">
-    <a asp-action="Index" class="text-decoration-none text-muted">&larr; Mis archivos</a>
-    <h1 class="fw-bold mt-2 mb-1" style="letter-spacing:-0.04em;">Subir y cifrar</h1>
-    <p class="text-muted mb-4">Tu rol: <span class="badge text-bg-dark text-capitalize">@Model.Rol</span></p>
-
-    @if (Model.TiposPermitidos.Count == 0)
+@functions {
+    static string Icono(string t) => t switch { "contrato" => "i-contrato", "foto" => "i-foto", _ => "i-pintura" };
+    static string Nombre(string t) => t switch { "contrato" => "Contrato", "foto" => "Foto de referencia", "pintura" => "Pintura final", _ => t };
+    static string Quien(string t) => t switch
     {
-        <div class="alert alert-info">
-            El abogado no sube archivos: recibe y resguarda los contratos que firman el cliente y el artista.
-            Los verás en <a asp-action="Index">Mis archivos</a>.
-        </div>
-    }
-    else
-    {
-        <form asp-action="Subir" method="post" enctype="multipart/form-data" class="border rounded-4 p-4">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+        "contrato" => "Lo firman cliente y artista. Lo guarda el abogado.",
+        "foto" => "Solo la verán tú y el artista.",
+        "pintura" => "Solo la abrirá el cliente. Verá que es tuya.",
+        _ => ""
+    };
+}
 
-            <div class="mb-3">
-                <label asp-for="Tipo" class="form-label fw-semibold">¿Qué vas a subir?</label>
-                <select asp-for="Tipo" class="form-select" id="tipo">
-                    <option value="">Selecciona…</option>
-                    @foreach (var t in Model.TiposPermitidos)
+<div class="sda-pagina">
+    <div class="sda-form">
+        <a asp-action="Index" class="text-decoration-none fw-semibold">&larr; Mis archivos</a>
+        <h1>Subir un archivo</h1>
+
+        @if (Model.TiposPermitidos.Count == 0)
+        {
+            <div class="sda-panel sda-vacio">
+                <svg width="84" height="84" aria-hidden="true"><use href="#sello-espera" /></svg>
+                <h2 class="fs-3 fw-bold mt-3">El abogado no sube archivos</h2>
+                <p>Los contratos firmados por cliente y artista te llegarán a Mis archivos.</p>
+                <a class="sda-btn sda-btn-azul" asp-action="Index">Ir a mis archivos</a>
+            </div>
+        }
+        else
+        {
+            <form asp-action="Subir" method="post" enctype="multipart/form-data" novalidate>
+                <div asp-validation-summary="ModelOnly" class="sda-aviso sda-aviso-mal"></div>
+
+                <div class="sda-bloque">
+                    <span class="sda-etiqueta">¿Qué vas a subir?</span>
+                    <div class="sda-tipos">
+                        @foreach (var t in Model.TiposPermitidos)
+                        {
+                            <div class="sda-tipo">
+                                <input type="radio" name="Tipo" id="@("tipo_" + t)" value="@t" checked="@(Model.Tipo == t)" />
+                                <label for="@("tipo_" + t)">
+                                    <svg class="sda-icono" style="width:28px;height:28px;color:var(--azul)"><use href="#@Icono(t)" /></svg>
+                                    <strong>@Nombre(t)</strong>
+                                    <span>@Quien(t)</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                    <span asp-validation-for="Tipo" class="sda-error"></span>
+                </div>
+
+                <div class="sda-bloque">
+                    <span class="sda-etiqueta">Archivo</span>
+                    <label class="sda-soltar" id="soltar">
+                        <svg class="sda-icono"><use href="#i-subir" /></svg>
+                        <b id="soltarTxt">Elige un archivo o suéltalo aquí</b>
+                        <small id="soltarSub">Se cifra y se firma antes de guardarse</small>
+                        <input asp-for="Archivo" type="file" />
+                    </label>
+                    <span asp-validation-for="Archivo" class="sda-error"></span>
+                </div>
+
+                <div class="sda-bloque">
+                    <label asp-for="Contraparte">@Model.EtiquetaContraparte</label>
+                    <select asp-for="Contraparte" class="sda-campo">
+                        <option value="">Elige a quién se lo envías…</option>
+                        @foreach (var u in Model.Contrapartes)
+                        {
+                            <option value="@u.Usuario">@u.Nombre (@u.Usuario)</option>
+                        }
+                    </select>
+                    @if (Model.Contrapartes.Count == 0)
                     {
-                        <option value="@t">
-                            @(t switch
-                            {
-                                "contrato" => "Contrato (lo firman cliente y artista; se resguarda con el abogado)",
-                                "foto" => "Fotografía de referencia (solo para el artista)",
-                                "pintura" => "Pintura final (solo para el cliente)",
-                                _ => t
-                            })
-                        </option>
+                        <div class="sda-pista">Todavía no hay ningún @Model.EtiquetaContraparte.ToLower() registrado.</div>
                     }
-                </select>
-                <span asp-validation-for="Tipo" class="text-danger"></span>
-            </div>
+                    <span asp-validation-for="Contraparte" class="sda-error"></span>
+                </div>
 
-            <div class="mb-3">
-                <label asp-for="Archivo" class="form-label fw-semibold">Archivo</label>
-                <input asp-for="Archivo" type="file" class="form-control" />
-                <span asp-validation-for="Archivo" class="text-danger"></span>
-            </div>
-
-            <div class="mb-3">
-                <label asp-for="Contraparte" class="form-label fw-semibold">@Model.EtiquetaContraparte</label>
-                <select asp-for="Contraparte" class="form-select">
-                    <option value="">Selecciona…</option>
-                    @foreach (var u in Model.Contrapartes)
+                <div class="sda-bloque" id="bloqueAbogado" style="display:none;">
+                    <label asp-for="Abogado">Abogado del artista</label>
+                    <select asp-for="Abogado" class="sda-campo">
+                        <option value="">Elige quién guardará el contrato…</option>
+                        @foreach (var u in Model.Abogados)
+                        {
+                            <option value="@u.Usuario">@u.Nombre (@u.Usuario)</option>
+                        }
+                    </select>
+                    @if (Model.Abogados.Count == 0)
                     {
-                        <option value="@u.Usuario">@u.Nombre (@u.Usuario)</option>
+                        <div class="sda-pista">Todavía no hay ningún abogado registrado.</div>
                     }
-                </select>
-                @if (Model.Contrapartes.Count == 0)
-                {
-                    <div class="form-text text-danger">Todavía no hay ningún @Model.EtiquetaContraparte.ToLower() registrado.</div>
-                }
-                <span asp-validation-for="Contraparte" class="text-danger"></span>
-            </div>
+                    <span asp-validation-for="Abogado" class="sda-error"></span>
+                </div>
 
-            <div class="mb-4" id="bloqueAbogado" style="display:none;">
-                <label asp-for="Abogado" class="form-label fw-semibold">Abogado del artista</label>
-                <select asp-for="Abogado" class="form-select">
-                    <option value="">Selecciona…</option>
-                    @foreach (var u in Model.Abogados)
-                    {
-                        <option value="@u.Usuario">@u.Nombre (@u.Usuario)</option>
-                    }
-                </select>
-                @if (Model.Abogados.Count == 0)
-                {
-                    <div class="form-text text-danger">Todavía no hay ningún abogado registrado.</div>
-                }
-                <span asp-validation-for="Abogado" class="text-danger"></span>
-            </div>
-
-            <p class="small text-muted">El archivo se cifra con AES-256 y se firma con tu llave privada (RSA-PSS) al subirlo.</p>
-            <button type="submit" class="btn btn-dark rounded-pill px-4">Cifrar, firmar y guardar</button>
-        </form>
-    }
+                <button type="submit" class="sda-btn sda-btn-azul">
+                    <svg class="sda-icono"><use href="#i-candado" /></svg> Cifrar, firmar y guardar
+                </button>
+            </form>
+        }
+    </div>
 </div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script>
-        const tipo = document.getElementById('tipo');
+        const tipos = document.querySelectorAll('input[name="Tipo"]');
         const bloque = document.getElementById('bloqueAbogado');
-        function actualizar() { if (bloque && tipo) bloque.style.display = tipo.value === 'contrato' ? 'block' : 'none'; }
-        if (tipo) { tipo.addEventListener('change', actualizar); actualizar(); }
+        function tipoActual() { const t = document.querySelector('input[name="Tipo"]:checked'); return t ? t.value : ''; }
+        function actualizar() { if (bloque) bloque.style.display = tipoActual() === 'contrato' ? 'block' : 'none'; }
+        tipos.forEach(t => t.addEventListener('change', actualizar));
+        actualizar();
+
+        const soltar = document.getElementById('soltar');
+        if (soltar) {
+            const input = soltar.querySelector('input[type=file]');
+            const txt = document.getElementById('soltarTxt');
+            const sub = document.getElementById('soltarSub');
+            function mostrar() {
+                if (input.files && input.files.length) {
+                    const f = input.files[0];
+                    txt.textContent = f.name;
+                    sub.textContent = (f.size / 1048576 < 1 ? Math.max(1, Math.round(f.size / 1024)) + ' KB' : (f.size / 1048576).toFixed(1) + ' MB') + ' · listo para cifrar';
+                    soltar.classList.add('con-archivo');
+                }
+            }
+            input.addEventListener('change', mostrar);
+            ['dragenter', 'dragover'].forEach(e => soltar.addEventListener(e, ev => { ev.preventDefault(); soltar.classList.add('sobre'); }));
+            ['dragleave', 'drop'].forEach(e => soltar.addEventListener(e, ev => { ev.preventDefault(); soltar.classList.remove('sobre'); }));
+            soltar.addEventListener('drop', ev => { if (ev.dataTransfer.files.length) { input.files = ev.dataTransfer.files; mostrar(); } });
+        }
     </script>
 }

@@ -47,7 +47,7 @@ namespace WebApp.Controllers
         private static string RolContraparte(string rol) => rol == "cliente" ? "artista" : "cliente";
 
         private static bool PuedeFirmarArchivo(string rol, string tipo, bool esPropietario) =>
-            rol != "abogado" && (tipo != "pintura" || esPropietario);
+        rol != "abogado" && (tipo == "contrato" || esPropietario);
 
         /// <summary>Firmas que todavia faltan para que el archivo se considere completo.</summary>
         private static List<string> PendientesDe(ArchivoItem a)
@@ -183,6 +183,7 @@ namespace WebApp.Controllers
             if (item == null) return NotFound();   // no existe o no eres participante (no revelamos cual)
 
             string rol = await RolActualAsync(con);
+            ViewBag.Rol = rol;
             bool esProp = string.Equals(item.Propietario, UserName, StringComparison.OrdinalIgnoreCase);
             bool yaFirme = item.Firmantes.Contains(UserName, StringComparer.OrdinalIgnoreCase);
 
@@ -194,7 +195,8 @@ namespace WebApp.Controllers
                 EsPropietario = esProp,
                 PuedeFirmar = !yaFirme && PuedeFirmarArchivo(rol, item.Tipo, esProp),
                 PuedeAbrir = item.Destinatarios.Contains(UserName, StringComparer.OrdinalIgnoreCase),
-                Pendientes = PendientesDe(item)
+                Pendientes = PendientesDe(item),
+                FirmasRequeridas = item.Requeridos.Count
             });
         }
 
@@ -218,9 +220,9 @@ namespace WebApp.Controllers
             }
             if (!PuedeFirmarArchivo(rol, item.Tipo, esProp))
             {
-                TempData["Error"] = rol == "abogado"
-                    ? "El abogado solo resguarda el contrato; no lo firma."
-                    : "Tu rol no puede firmar este tipo de archivo.";
+            TempData["Error"] = rol == "abogado"
+    ? "El abogado solo resguarda el contrato; no lo firma."
+    : "Esta " + (item.Tipo == "foto" ? "foto" : "pintura") + " solo la firma quien la sube.";
                 return RedirectToAction(nameof(Detalle), new { id });
             }
 
@@ -351,6 +353,7 @@ namespace WebApp.Controllers
             await using var con = Conectar();
             await con.OpenAsync();
             vm.Rol = await RolActualAsync(con);
+            ViewBag.Rol = vm.Rol;
             vm.TiposPermitidos = TiposPorRol(vm.Rol).ToList();
             if (vm.TiposPermitidos.Count > 0)
             {

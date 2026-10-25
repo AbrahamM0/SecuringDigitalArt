@@ -61,14 +61,14 @@ namespace WebApp.Controllers
                     {
                         if (!reader.Read())
                         {
-                            ModelState.AddModelError(string.Empty, "Usuario o contrasena invalida");
+                            ModelState.AddModelError(string.Empty, "Usuario o contraseña invalida");
                             return View(login);
                         }
 
                         string storedPassword = reader["password"].ToString() ?? string.Empty;
                         if (!PasswordHashService.VerifyPassword(login.password!, storedPassword))
                         {
-                            ModelState.AddModelError(string.Empty, "Usuario o contrasena invalida");
+                            ModelState.AddModelError(string.Empty, "Usuario o contraseña invalida");
                             return View(login);
                         }
 
@@ -372,7 +372,7 @@ namespace WebApp.Controllers
 
             UpdatePassword(pendingReset.IdUsuario, model.NuevaPassword!);
             HttpContext.Session.Remove(PendingResetSessionKey);
-            TempData["RegistroExitoso"] = "Contrasena actualizada. Ya puedes iniciar sesion.";
+            TempData["RegistroExitoso"] = "Contraseña actualizada. Ya puedes iniciar sesion.";
 
             return RedirectToAction("Index");
         }

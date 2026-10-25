@@ -11,8 +11,8 @@ namespace WebApp.Models
         [RegularExpression(@"^[a-zA-Z0-9._-]+$", ErrorMessage = "El usuario solo puede contener letras, numeros, punto, guion y guion bajo")]
         public string? usuario { get; set; }
 
-        [Required(ErrorMessage = "La contrasena es obligatoria")]
-        [DisplayName("Contrasena")]
+        [Required(ErrorMessage = "La contraseña es obligatoria")]
+        [DisplayName("Contraseña")]
         [DataType(DataType.Password)]
         public string? password { get; set; }
     }

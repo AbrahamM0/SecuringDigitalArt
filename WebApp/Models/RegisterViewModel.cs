@@ -38,17 +38,17 @@ namespace WebApp.Models
         [RegularExpression("^(correo|whatsapp)$", ErrorMessage = "Metodo de confirmacion invalido")]
         public string? MetodoConfirmacion { get; set; }
 
-        [Required(ErrorMessage = "La contrasena es obligatoria")]
-        [DisplayName("Contrasena")]
-        [StringLength(72, MinimumLength = 8, ErrorMessage = "La contrasena debe tener al menos 8 caracteres")]
-        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$", ErrorMessage = "La contrasena debe incluir mayuscula, minuscula y numero")]
+        [Required(ErrorMessage = "La contraseña es obligatoria")]
+        [DisplayName("Contraseña")]
+        [StringLength(72, MinimumLength = 8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres")]
+        [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$", ErrorMessage = "La contraseña debe incluir mayuscula, minuscula y numero")]
         [DataType(DataType.Password)]
         public string? password { get; set; }
 
-        [Required(ErrorMessage = "Confirma la contrasena")]
-        [DisplayName("Confirmar contrasena")]
+        [Required(ErrorMessage = "Confirma la contraseña")]
+        [DisplayName("Confirmar contraseña")]
         [DataType(DataType.Password)]
-        [Compare(nameof(password), ErrorMessage = "Las contrasenas no coinciden")]
+        [Compare(nameof(password), ErrorMessage = "Las contraseñas no coinciden")]
         public string? ConfirmPassword { get; set; }
     }
 }

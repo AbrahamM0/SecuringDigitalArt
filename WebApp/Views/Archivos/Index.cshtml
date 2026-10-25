@@ -1,51 +1,91 @@
 @model List<WebApp.Models.ArchivoItem>
 @{
     ViewData["Title"] = "Mis archivos";
+    string rol = (string?)ViewBag.Rol ?? "cliente";
+    string yo = (User.FindFirst("Usuario")?.Value ?? "").Trim().ToLowerInvariant();
+    int esperanMi = Model.Count(a => a.Pendientes.Contains(yo, StringComparer.OrdinalIgnoreCase));
+}
+@functions {
+    static string Etiqueta(string t) => t switch { "contrato" => "Contrato", "foto" => "Foto de referencia", "pintura" => "Pintura final", _ => t };
+    static string Icono(string t) => t switch { "contrato" => "i-contrato", "foto" => "i-foto", _ => "i-pintura" };
 }
 
-<div class="container py-5" style="max-width: 1000px;">
-    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+<div class="sda-pagina">
+    <div class="sda-cabecera">
         <div>
-            <h1 class="fw-bold mb-1" style="letter-spacing:-0.04em;">Mis archivos</h1>
+            <h1>Mis archivos</h1>
+            <div class="sda-resumen">
+                <span>@(Model.Count == 1 ? "1 archivo" : Model.Count + " archivos")</span>
+                @if (esperanMi > 0)
+                {
+                    <span class="sda-chip sda-chip-turno">@(esperanMi == 1 ? "1 espera tu firma" : esperanMi + " esperan tu firma")</span>
+                }
+            </div>
         </div>
-        @if ((string)ViewBag.Rol != "abogado")
+        @if (rol != "abogado")
         {
-            <a class="btn btn-dark rounded-pill px-4" asp-action="Subir">Subir y cifrar archivo</a>
+            <a class="sda-btn sda-btn-azul" asp-action="Subir"><svg class="sda-icono"><use href="#i-subir" /></svg> Subir archivo</a>
         }
     </div>
 
-    @if (TempData["Ok"] != null) { <div class="alert alert-success">@TempData["Ok"]</div> }
-    @if (TempData["Error"] != null) { <div class="alert alert-warning">@TempData["Error"]</div> }
+    @if (TempData["Ok"] != null) { <div class="sda-aviso sda-aviso-ok">@TempData["Ok"]</div> }
+    @if (TempData["Error"] != null) { <div class="sda-aviso sda-aviso-info">@TempData["Error"]</div> }
 
     @if (Model.Count == 0)
     {
-        <div class="border rounded-4 p-5 text-center text-muted">Todavía no hay archivos. Sube el primero.</div>
+        <div class="sda-panel sda-vacio">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-archive" viewBox="0 0 16 16">
+  <path d="M0 2a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1v7.5a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 1 12.5V5a1 1 0 0 1-1-1zm2 3v7.5A1.5 1.5 0 0 0 3.5 14h9a1.5 1.5 0 0 0 1.5-1.5V5zm13-3H1v2h14zM5 7.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/>
+</svg>
+            <h2 class="fs-3 fw-bold mt-3">Aquí aparecerán tus archivos</h2>
+            @switch (rol)
+            {
+                case "artista":
+                    <p>Los contratos y fotos que te envíen tus clientes llegan aquí. También puedes subir un contrato o entregar una pintura terminada.</p>
+                    <a class="sda-btn sda-btn-azul" asp-action="Subir">Subir mi primer archivo</a>
+                    break;
+                case "abogado":
+                    <p>Cuando cliente y artista firmen un contrato y te lo envíen, lo encontrarás aquí. Tú no necesitas subir nada.</p>
+                    break;
+                default:
+                    <p>Empieza con el contrato para tu artista o con una foto de referencia. Se cifra y se firma al subirlo.</p>
+                    <a class="sda-btn sda-btn-azul" asp-action="Subir">Subir mi primer archivo</a>
+                    break;
+            }
+        </div>
     }
     else
     {
-        <div class="table-responsive border rounded-4">
-            <table class="table align-middle mb-0">
-                <thead class="table-light">
-                    <tr><th>Tipo</th><th>Archivo</th><th>Subido por</th><th>Pueden abrirlo</th><th>Firmas</th><th>Fecha</th><th></th></tr>
-                </thead>
-                <tbody>
-                @foreach (var a in Model)
-                {
-                    <tr>
-                        <td><span class="badge text-bg-dark text-capitalize">@a.Tipo</span></td>
-                        <td>@a.Nombre</td>
-                        <td>@a.Propietario</td>
-                        <td>@string.Join(", ", a.Destinatarios)</td>
-                        <td>
-                            @if (a.Firmantes.Count == 0) { <span class="text-muted">sin firmar</span> }
-                            else { foreach (var f in a.Firmantes) { <span class="badge text-bg-success me-1">@f</span> } }
-                        </td>
-                        <td class="text-nowrap">@a.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
-                        <td class="text-end"><a class="btn btn-outline-dark btn-sm rounded-pill" asp-action="Detalle" asp-route-id="@a.Id">Abrir</a></td>
-                    </tr>
-                }
-                </tbody>
-            </table>
+        <div class="sda-lista">
+            @foreach (var a in Model)
+            {
+                bool turno = a.Pendientes.Contains(yo, StringComparer.OrdinalIgnoreCase);
+                <a class="sda-fila @(turno ? "turno" : "")" asp-action="Detalle" asp-route-id="@a.Id">
+                    <span class="sda-tile sda-tile-@a.Tipo"><svg class="sda-icono"><use href="#@Icono(a.Tipo)" /></svg></span>
+                    <div>
+                        <h3>@a.Nombre</h3>
+                        <small>@Etiqueta(a.Tipo) · subido por @a.Propietario · @a.Fecha.ToString("dd/MM/yyyy")</small>
+                    </div>
+                    <span class="sda-pila" title="Pueden abrirlo: @(string.Join(',', a.Destinatarios))">
+                        @foreach (var d in a.Destinatarios)
+                        {
+                            <span class="sda-avatar sda-avatar-@(a.Roles.TryGetValue(d, out var r) ? r : "")">@d.Substring(0, 1)</span>
+                        }
+                    </span>
+                    @if (turno)
+                    {
+                        <span class="sda-chip sda-chip-turno">Te toca firmar</span>
+                    }
+                    else if (a.Pendientes.Count > 0)
+                    {
+                        <span class="sda-chip sda-chip-espera">En espera</span>
+                    }
+                    else
+                    {
+                        <span class="sda-chip sda-chip-ok"><svg class="sda-icono" style="width:1em;height:1em"><use href="#i-check" /></svg> Completo</span>
+                    }
+                </a>
+            }
         </div>
     }
 </div>

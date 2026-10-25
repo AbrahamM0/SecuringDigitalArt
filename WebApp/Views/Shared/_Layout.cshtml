@@ -4,92 +4,60 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - Securing Digital Art</title>
-    <script type="importmap"></script>
+    <link rel="icon" href="~/favicon.ico" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/WebApp.styles.css" asp-append-version="true" />
-
-    <style>
-        html {
-            scroll-behavior: smooth;
-        }
-
-        body {
-            background: #ffffff;
-            color: #111;
-        }
-
-        .navbar-clean {
-            background: rgba(255,255,255,0.92);
-            backdrop-filter: blur(10px);
-            border-bottom: 1px solid rgba(0,0,0,0.08);
-        }
-
-        .navbar-brand {
-            font-weight: 800;
-            letter-spacing: -0.03em;
-        }
-
-        .nav-link {
-            font-weight: 500;
-        }
-
-        .page-shell {
-            min-height: calc(100vh - 72px);
-        }
-    </style>
+    <link rel="stylesheet" href="~/css/arte.css" asp-append-version="true" />
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light navbar-clean sticky-top">
-            <div class="container-fluid px-4">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">Securing Digital Art</a>
+<body class="sda">
+    <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <defs>
+        <symbol id="sello" viewBox="0 0 64 64"><polygon points="32.00,1.50 37.27,5.52 43.67,3.82 47.00,9.55 53.57,10.43 54.45,17.00 60.18,20.33 58.48,26.73 62.50,32.00 58.48,37.27 60.18,43.67 54.45,47.00 53.57,53.57 47.00,54.45 43.67,60.18 37.27,58.48 32.00,62.50 26.73,58.48 20.33,60.18 17.00,54.45 10.43,53.57 9.55,47.00 3.82,43.67 5.52,37.27 1.50,32.00 5.52,26.73 3.82,20.33 9.55,17.00 10.43,10.43 17.00,9.55 20.33,3.82 26.73,5.52" fill="#f5b83d"/><circle cx="32" cy="32" r="20.5" fill="none" stroke="#161a33" stroke-opacity=".28" stroke-width="1.5"/><path d="M22.5 33l6.5 6.5 12.5-14" fill="none" stroke="#161a33" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="sello-ok" viewBox="0 0 64 64"><polygon points="32.00,1.50 37.27,5.52 43.67,3.82 47.00,9.55 53.57,10.43 54.45,17.00 60.18,20.33 58.48,26.73 62.50,32.00 58.48,37.27 60.18,43.67 54.45,47.00 53.57,53.57 47.00,54.45 43.67,60.18 37.27,58.48 32.00,62.50 26.73,58.48 20.33,60.18 17.00,54.45 10.43,53.57 9.55,47.00 3.82,43.67 5.52,37.27 1.50,32.00 5.52,26.73 3.82,20.33 9.55,17.00 10.43,10.43 17.00,9.55 20.33,3.82 26.73,5.52" fill="#1b8a68"/><circle cx="32" cy="32" r="20.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/><path d="M22.5 33l6.5 6.5 12.5-14" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="sello-mal" viewBox="0 0 64 64"><polygon points="32.00,1.50 37.27,5.52 43.67,3.82 47.00,9.55 53.57,10.43 54.45,17.00 60.18,20.33 58.48,26.73 62.50,32.00 58.48,37.27 60.18,43.67 54.45,47.00 53.57,53.57 47.00,54.45 43.67,60.18 37.27,58.48 32.00,62.50 26.73,58.48 20.33,60.18 17.00,54.45 10.43,53.57 9.55,47.00 3.82,43.67 5.52,37.27 1.50,32.00 5.52,26.73 3.82,20.33 9.55,17.00 10.43,10.43 17.00,9.55 20.33,3.82 26.73,5.52" fill="#c2412d"/><circle cx="32" cy="32" r="20.5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.5"/><path d="M24 24l16 16M40 24L24 40" fill="none" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/></symbol>
+        <symbol id="sello-espera" viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#faf8f2" stroke="#c9bea2" stroke-width="2.5" stroke-dasharray="5 4"/><circle cx="23" cy="32" r="3" fill="#8a8061"/><circle cx="32" cy="32" r="3" fill="#8a8061"/><circle cx="41" cy="32" r="3" fill="#8a8061"/></symbol>
+        <symbol id="i-contrato" viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></symbol>
+        <symbol id="i-foto" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/><circle cx="15.5" cy="9.5" r="1.2"/></symbol>
+        <symbol id="i-pintura" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.5 0 2.1-1 1.7-2.2-.4-1.2.4-2.3 1.8-2.3H18a3 3 0 0 0 3-3c0-5-4-10.5-9-10.5z"/><circle cx="8" cy="11" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16.5" cy="9" r="1.1"/></symbol>
+        <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5M5 19h14"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5.5" y="11" width="13" height="9.5" rx="2"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+        <symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+        <symbol id="i-ojo" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    </defs>
+</svg>
 
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
-                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
+    <header class="sda-nav">
+        <div class="sda-nav-in">
+            <a class="sda-marca" asp-area="" asp-controller="Home" asp-action="Index">
+                <svg class="sda-sello-mini" aria-hidden="true"><use href="#sello" /></svg>
+                Securing Digital Art
+            </a>
 
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav me-auto mb-2 mb-sm-0">
-                        @* <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Inicio</a>
-                        </li> *@
-                        @if (User.Identity?.IsAuthenticated == true)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-area="" asp-controller="Archivos" asp-action="Index">Mis archivos</a>
-                            </li>
-                        }
-                        @* <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li> *@
-                    </ul>
-
-                    @if (User.Identity?.IsAuthenticated == true)
+            <nav class="sda-nav-der" aria-label="Principal">
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="sda-enlace" asp-area="" asp-controller="Archivos" asp-action="Index">Mis archivos</a>
+                    @if (ViewBag.Rol != null)
                     {
-                        <ul class="navbar-nav align-items-center">
-                            <li class="nav-item">
-                                <span class="text-capitalize">@ViewBag.Rol |</span>
-                                <span class="navbar-text me-3">@User.Identity.Name</span>
-                            </li>
-                            <li class="nav-item">
-                                <a class="btn btn-outline-danger btn-sm" asp-area="" asp-controller="Login" asp-action="Logout">
-                                    Cerrar sesión
-                                </a>
-                            </li>
-                        </ul>
+                        <span class="sda-usuario"> @ViewBag.Rol</span>
                     }
-                </div>
-            </div>
-        </nav>
+                    <span class="sda-usuario">@User.Identity.Name</span>
+                    <a class="sda-salir" asp-area="" asp-controller="Login" asp-action="Logout">Salir</a>
+                }
+                else
+                {
+                    <a class="sda-enlace" asp-area="" asp-controller="Login" asp-action="Index">Entrar</a>
+                    <a class="sda-btn sda-btn-azul" asp-area="" asp-controller="Login" asp-action="Register">Crear cuenta</a>
+                }
+            </nav>
+        </div>
     </header>
 
-    <div class="container-fluid px-0 page-shell">
-        <main role="main">
-            @RenderBody()
-        </main>
-    </div>
+    <main role="main">
+        @RenderBody()
+    </main>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

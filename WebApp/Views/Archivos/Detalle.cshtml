@@ -2,80 +2,136 @@
 @{
     ViewData["Title"] = Model.Archivo.Nombre;
     var a = Model.Archivo;
+    bool completo = Model.Pendientes.Count == 0;
+    bool abogadoEsperando = Model.Rol == "abogado" && !completo;
+}
+@functions {
+    static string Etiqueta(string t) => t switch { "contrato" => "Contrato", "foto" => "Foto de referencia", "pintura" => "Pintura final", _ => t };
+    static string Icono(string t) => t switch { "contrato" => "i-contrato", "foto" => "i-foto", _ => "i-pintura" };
 }
 
-<div class="container py-5" style="max-width: 760px;">
-    <a asp-action="Index" class="text-decoration-none text-muted">&larr; Mis archivos</a>
+<div class="sda-pagina">
+    <a asp-action="Index" class="text-decoration-none fw-semibold">&larr; Mis archivos</a>
 
-    <div class="d-flex align-items-center gap-2 mt-2 mb-4">
-        <span class="badge text-bg-dark text-capitalize">@a.Tipo</span>
-        <h1 class="fw-bold mb-0 fs-2" style="letter-spacing:-0.03em;">@a.Nombre</h1>
+    <div class="sda-titulo-arch mt-3">
+        <span class="sda-tile sda-tile-@a.Tipo"><svg class="sda-icono"><use href="#@Icono(a.Tipo)" /></svg></span>
+        <div>
+            <h1>@a.Nombre</h1>
+            <small class="text-secondary">@Etiqueta(a.Tipo) · @a.Fecha.ToString("dd/MM/yyyy HH:mm")</small>
+        </div>
     </div>
 
-    @if (TempData["Ok"] != null) { <div class="alert alert-success">@TempData["Ok"]</div> }
-    @if (TempData["Error"] != null) { <div class="alert alert-warning">@TempData["Error"]</div> }
+    @if (TempData["Error"] != null)
+    {
+        <div class="sda-aviso sda-aviso-info">@TempData["Error"]</div>
+    }
     @if (TempData["Seguridad"] != null)
     {
-        <div class="alert alert-danger">
-            <strong>Alerta de seguridad.</strong> @TempData["Seguridad"]
-            <div class="small mt-1">El archivo no se descifró.</div>
+        <div class="sda-aviso sda-aviso-mal">
+            <svg width="44" height="44" style="flex:none" aria-hidden="true"><use href="#sello-mal" /></svg>
+            <div>
+                <strong>Archivo alterado o firma inválida</strong><br />
+                @TempData["Seguridad"]<br />
+                <small>No se abrió. Cambió después de firmarse o la firma no es de quien dice.</small>
+            </div>
         </div>
     }
 
-    <dl class="row border rounded-4 p-4 mb-4">
-        <dt class="col-sm-4">Subido por</dt><dd class="col-sm-8">@a.Propietario</dd>
-        <dt class="col-sm-4">Fecha</dt><dd class="col-sm-8">@a.Fecha.ToString("dd/MM/yyyy HH:mm")</dd>
-        <dt class="col-sm-4">Pueden abrirlo</dt>
-        <dd class="col-sm-8">
-            @foreach (var d in a.Destinatarios)
+    <div class="sda-detalle">
+        <div>
+            <div class="sda-panel">
+                <h2 class="sda-h-peq">Personas con acceso</h2>
+                <div class="sda-personas">
+                    @foreach (var d in a.Destinatarios)
+                    {
+                        string r = a.Roles.TryGetValue(d, out var rr) ? rr : "";
+                        bool firmo = a.Firmantes.Contains(d, StringComparer.OrdinalIgnoreCase);
+                        bool debe = a.Requeridos.Contains(d, StringComparer.OrdinalIgnoreCase);
+                        <div class="sda-persona-fila">
+                            <span class="sda-avatar sda-avatar-@r">@d.Substring(0, 1)</span>
+                            <div>
+                                <strong>@d @(string.Equals(d, Model.UsuarioActual, StringComparison.OrdinalIgnoreCase) ? "(tú)" : "")</strong>
+                                <small><span class="text-capitalize">@r</span>@(string.Equals(d, a.Propietario, StringComparison.OrdinalIgnoreCase) ? " · lo subió" : "")</small>
+                            </div>
+                            @if (firmo)
+                            {
+                                <span class="sda-chip sda-chip-ok"><svg class="sda-icono" style="width:1em;height:1em"><use href="#i-check" /></svg> Firmó</span>
+                            }
+                            else if (debe)
+                            {
+                                <span class="sda-chip sda-chip-turno">Falta su firma</span>
+                            }
+                            else
+                            {
+                                <span class="sda-chip sda-chip-espera">Solo recibe</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+
+            @if (Model.EsPropietario)
             {
-                <span class="me-2">@d <span class="text-muted small">(@(a.Roles.TryGetValue(d, out var rr) ? rr : ""))</span></span>
+                <div class="sda-ataque">
+                    <h2>Demostración de ataque</h2>
+                    <p>Cambia un solo bit del archivo cifrado guardado. Después pulsa «Comprobar» y verás cómo se detecta. Daña el archivo de forma permanente: úsalo con uno de prueba.</p>
+                    <form asp-action="Alterar" asp-route-id="@a.Id" method="post"
+                          onsubmit="return confirm('Se alterará 1 bit del archivo cifrado. ¿Continuar?');">
+                        <button class="sda-btn sda-btn-borde" style="padding:.55rem 1.1rem;font-size:.9rem;">Simular alteración</button>
+                    </form>
+                </div>
             }
-        </dd>
-        <dt class="col-sm-4">Firmado por</dt>
-        <dd class="col-sm-8">
-            @if (a.Firmantes.Count == 0) { <span class="text-muted">nadie todavía</span> }
-            else { foreach (var f in a.Firmantes) { <span class="badge text-bg-success me-1">@f</span> } }
-        </dd>
-        <dt class="col-sm-4">Firmas pendientes</dt>
-        <dd class="col-sm-8">
-            @if (Model.Pendientes.Count == 0) { <span class="text-success">Completo ✔</span> }
-            else { foreach (var p in Model.Pendientes) { <span class="badge text-bg-secondary me-1">@p</span> } }
-        </dd>
-    </dl>
-
-    <div class="d-flex flex-wrap gap-2">
-        @if (Model.PuedeFirmar)
-        {
-            <form asp-action="Firmar" asp-route-id="@a.Id" method="post">
-                <button class="btn btn-dark rounded-pill px-4">Firmar</button>
-            </form>
-        }
-        @if (Model.PuedeAbrir)
-        {
-            <form asp-action="Verificar" asp-route-id="@a.Id" method="post">
-                <button class="btn btn-outline-dark rounded-pill px-4">Verificar</button>
-            </form>
-            <form asp-action="Descargar" asp-route-id="@a.Id" method="post">
-                <button class="btn btn-outline-dark rounded-pill px-4">Verificar y descargar</button>
-            </form>
-        }
-        else
-        {
-            <span class="text-muted align-self-center">No eres destinatario: no puedes descifrarlo.</span>
-        }
-    </div>
-
-    @if (Model.EsPropietario)
-    {
-        <hr class="my-5" />
-        <div class="border border-danger-subtle rounded-4 p-4">
-            <h2 class="fs-6 fw-bold text-danger">Demostración de ataque</h2>
-            <p class="small text-muted mb-3">Cambia 1 solo bit del archivo cifrado guardado. Después pulsa «Verificar»: la firma RSA-PSS dejará de ser válida. Esto daña el archivo de forma permanente; úsalo con un archivo de prueba.</p>
-            <form asp-action="Alterar" asp-route-id="@a.Id" method="post"
-                  onsubmit="return confirm('Se alterará 1 bit del archivo cifrado. ¿Continuar?');">
-                <button class="btn btn-outline-danger btn-sm rounded-pill">Simular alteración de 1 bit</button>
-            </form>
         </div>
-    }
+
+        <aside class="sda-acciones sda-panel">
+            @if (Model.PuedeFirmar)
+            {
+                <form asp-action="Firmar" asp-route-id="@a.Id" method="post">
+                    <button class="sda-btn sda-btn-azul"><svg class="sda-icono"><use href="#sello" /></svg> Firmar archivo</button>
+                </form>
+            }
+            @if (Model.PuedeAbrir)
+            {
+                <form asp-action="Descargar" asp-route-id="@a.Id" method="post">
+                    <button class="sda-btn @(Model.PuedeFirmar ? "sda-btn-borde" : "sda-btn-azul")" disabled="@abogadoEsperando">
+                        <svg class="sda-icono"><use href="#i-candado" /></svg> Abrir y descargar
+                    </button>
+                </form>
+                <small>Comprueba las firmas y lo guarda en tu equipo.</small>
+                <form asp-action="Verificar" asp-route-id="@a.Id" method="post">
+                    <button class="sda-btn sda-btn-borde" disabled="@abogadoEsperando">
+                        <svg class="sda-icono"><use href="#i-ojo" /></svg> Solo comprobar
+                    </button>
+                </form>
+                <small>Confirma que nadie lo cambió, sin descargarlo.</small>
+
+            }
+            else
+            {
+                <p class="mb-0 text-secondary">No tienes acceso a este archivo.</p>
+            }
+            <p class="sda-estado-compacto">
+                @if (Model.PuedeFirmar)
+                {
+                    <text><strong>Te toca firmar.</strong> Al firmar confirmas que aceptas este archivo.</text>
+                }
+                else if (abogadoEsperando)
+                {
+                    <text>Se habilitará cuando @string.Join(" y ", a.Requeridos) lo hayan firmado.</text>
+                }
+                else if (!completo)
+                {
+                    <text>Pendiente de firma: @string.Join(", ", Model.Pendientes). El archivo está protegido.</text>
+                }
+                else
+                {
+                    <text><strong>Firmado y protegido.</strong> Todo en orden.</text>
+                }
+            </p>
+            @if (TempData["Ok"] != null)
+            {
+                <div class="sda-aviso sda-aviso-ok sda-aviso-compacto"><svg class="sda-icono"><use href="#i-check" /></svg><div>@TempData["Ok"]</div></div>
+            }
+        </aside>
+    </div>
 </div>
