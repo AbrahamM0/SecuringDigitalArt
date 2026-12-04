@@ -28,8 +28,14 @@
         }
     </div>
 
-    @if (TempData["Ok"] != null) { <div class="sda-aviso sda-aviso-ok">@TempData["Ok"]</div> }
-    @if (TempData["Error"] != null) { <div class="sda-aviso sda-aviso-info">@TempData["Error"]</div> }
+    @if (TempData["Ok"] != null)
+    {
+        <div class="sda-aviso sda-aviso-ok">@TempData["Ok"]</div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="sda-aviso sda-aviso-info">@TempData["Error"]</div>
+    }
 
     @if (Model.Count == 0)
     {
@@ -41,14 +47,14 @@
             @switch (rol)
             {
                 case "artista":
-                    <p>Los contratos y fotos que te envíen tus clientes llegan aquí. También puedes subir un contrato o entregar una pintura terminada.</p>
+                    <p>Los archivos que te envíen tus clientes llegan aquí. Puedes subir el contrato para que lo firmen ambas partes y entregar una pintura terminada.</p>
                     <a class="sda-btn sda-btn-azul" asp-action="Subir">Subir mi primer archivo</a>
                     break;
                 case "abogado":
                     <p>Cuando cliente y artista firmen un contrato y te lo envíen, lo encontrarás aquí. Tú no necesitas subir nada.</p>
                     break;
                 default:
-                    <p>Empieza con el contrato para tu artista o con una foto de referencia. Se cifra y se firma al subirlo.</p>
+                    <p>Sube una foto de referencia para tu artista. El artista subirá el contrato y tú podrás firmarlo cuando lo recibas.</p>
                     <a class="sda-btn sda-btn-azul" asp-action="Subir">Subir mi primer archivo</a>
                     break;
             }

@@ -50,6 +50,26 @@ namespace WebApp.Models
         public string EtiquetaContraparte => Rol == "cliente" ? "Artista" : "Cliente";
     }
 
+    public class GuardarArchivoRequest
+    {
+        [Required]
+        public string? Tipo { get; set; }
+
+        [Required]
+        public string? Nombre { get; set; }
+
+        [Required]
+        public string? Contraparte { get; set; }
+
+        public string? Abogado { get; set; }
+
+        [Required]
+        public string? Contenedor { get; set; }
+
+        [Required]
+        public string? Firma { get; set; }
+    }
+
     public class DetalleArchivoViewModel
     {
         public ArchivoItem Archivo { get; set; } = new();

@@ -1,17 +1,17 @@
 {
   "format": 1,
   "restore": {
-    "/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/WebApp.csproj": {}
+    "/Users/fernandagarcia/source/Criptografia 2/Proyecto Cripto/WebApp/WebApp.csproj": {}
   },
   "projects": {
-    "/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/WebApp.csproj": {
+    "/Users/fernandagarcia/source/Criptografia 2/Proyecto Cripto/WebApp/WebApp.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/WebApp.csproj",
+        "projectUniqueName": "/Users/fernandagarcia/source/Criptografia 2/Proyecto Cripto/WebApp/WebApp.csproj",
         "projectName": "WebApp",
-        "projectPath": "/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/WebApp.csproj",
+        "projectPath": "/Users/fernandagarcia/source/Criptografia 2/Proyecto Cripto/WebApp/WebApp.csproj",
         "packagesPath": "/Users/fernandagarcia/.nuget/packages/",
-        "outputPath": "/Users/fernandagarcia/Desktop/ProyectoCripto/WebApp/obj/",
+        "outputPath": "/Users/fernandagarcia/source/Criptografia 2/Proyecto Cripto/WebApp/obj/",
         "projectStyle": "PackageReference",
         "configFilePaths": [
           "/Users/fernandagarcia/.nuget/NuGet/NuGet.Config"

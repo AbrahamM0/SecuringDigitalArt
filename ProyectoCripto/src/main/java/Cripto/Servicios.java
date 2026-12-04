@@ -27,16 +27,15 @@ public class Servicios {
         this.llaves = llaves;
     }
 
-    // ================= 1. GENERAR LLAVES =================
+    //  GENERAR LLAVES
     public void generarLlaves(String id) throws Exception {
         KeyPair firma = CriptoUtil.generarRSA();
         KeyPair cifrado = CriptoUtil.generarRSA();
         llaves.guardar(id, firma, cifrado);
     }
 
-    // ================= 2. CIFRAR =================
-    // AES-256-CTR al contenido + RSA-OAEP a la clave AES (una copia por destinatario)
-    // Devuelve el contenedor completo como bytes
+    // CIFRAR
+    // AES-256-CTR al contenido y RSA-OAEP a la clave AES
     public byte[] cifrar(byte[] plano, String nombreArchivo, List<String> destinatarios) throws Exception {
         SecretKey aes = CriptoUtil.generarAES();
         byte[] iv = CriptoUtil.iv();
@@ -58,17 +57,16 @@ public class Servicios {
         return bos.toByteArray();
     }
 
-    // ================= 3. FIRMAR =================
+    // FIRMAR
     // Firma el contenedor completo con RSA-PSS
     public byte[] firmar(byte[] contenedor, String firmanteId) throws Exception {
         return CriptoUtil.firmar(contenedor, llaves.privadaFirma(firmanteId));
     }
 
-    // ================= 4. DESCIFRAR Y AUTENTICAR =================
-    // firmas: firmante -> firma recibida. Primero verifica todas; solo si son válidas, descifra.
+    // DESCIFRAR Y AUTENTICAR
     public Abierto descifrarYAutenticar(byte[] contenedor, String receptorId,
                                         Map<String, byte[]> firmas) throws Exception {
-        // a) Autenticar (la clave pública sale del almacén, nunca del archivo recibido)
+        // a) Autenticar, la clave pública sale de la bd
         for (Map.Entry<String, byte[]> f : firmas.entrySet()) {
             PublicKey pub = llaves.publicaFirma(f.getKey());
             if (!CriptoUtil.verificar(contenedor, f.getValue(), pub))
@@ -76,7 +74,7 @@ public class Servicios {
                         + "': el archivo fue alterado o no es suyo");
         }
 
-        // b) Leer el contenedor
+        // Leer el contenedor
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(contenedor));
         String nombre = in.readUTF();
         byte[] iv = leer(in);
@@ -92,7 +90,7 @@ public class Servicios {
         if (envuelta == null)
             throw new SecurityException("'" + receptorId + "' NO es destinatario de este archivo");
 
-        // c) Descifrar y comprobar el hash
+        // Descifrar y comprobar el hash
         SecretKey aes = CriptoUtil.desenvolverClave(envuelta, llaves.privadaCifrado(receptorId));
         byte[] plano = CriptoUtil.aesCtr(Cipher.DECRYPT_MODE, aes, iv, cifrado);
         if (!MessageDigest.isEqual(CriptoUtil.sha256(plano), hash))

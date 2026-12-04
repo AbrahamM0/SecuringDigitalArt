@@ -14,17 +14,6 @@ import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
-/**
- * Servicio HTTP que expone tu clase Servicios (lo que antes era el menú de Prueba.java).
- * Solo usa el JDK: sin frameworks. Escucha únicamente en 127.0.0.1.
- *
- *   POST /api/llaves/{id}                              -> JSON {"id","creada"}
- *   POST /api/cifrar?nombre=..&destinatarios=a,b       -> body: archivo plano      | respuesta: contenedor
- *   POST /api/firmar?firmante=..                       -> body: contenedor         | respuesta: firma
- *   POST /api/descifrar?receptor=..&firmas=u:b64url,.. -> body: contenedor         | respuesta: archivo plano
- *   GET  /api/salud
- * Todas exigen la cabecera X-Api-Key.
- */
 public class ServidorCripto {
 
     private static final Pattern ID_VALIDO = Pattern.compile("^[a-z0-9_.@-]{1,50}$");
@@ -46,10 +35,9 @@ public class ServidorCripto {
             throw new IllegalStateException("Falta CRIPTO_API_KEY (un texto largo y aleatorio; el MVC debe usar el mismo)");
 
         AlmacenLlaves almacen = switch (env("CRIPTO_ALMACEN", "bd")) {
-            case "memoria" -> new AlmacenMemoria();
             default -> new AlmacenBD(
                     env("DB_URL", "jdbc:sqlserver://localhost:1433;databaseName=proyectoCripto;encrypt=true;trustServerCertificate=true"),
-                    env("DB_USER", "sa"), env("DB_PASSWORD", ""), env("CRIPTO_MASTER_KEY", ""));
+                    env("DB_USER", "sa"), env("DB_PASSWORD", ""));
         };
 
         int puerto = Integer.parseInt(env("CRIPTO_PORT", "8081"));
@@ -87,8 +75,11 @@ public class ServidorCripto {
             } else if (metodo.equals("POST") && ruta.startsWith("/api/llaves/")) {
                 String id = id(ruta.substring("/api/llaves/".length()));
                 boolean existe = almacen.existen(id);
-                if (!existe) servicios.generarLlaves(id);
-                json(ex, 200, "{\"id\":\"" + id + "\",\"creada\":" + !existe + "}");
+                if (!existe) {
+                    json(ex, 409, "{\"tipo\":\"llaves\",\"mensaje\":\"El usuario debe crear sus llaves en su navegador antes de usar el servicio.\"}");
+                } else {
+                    json(ex, 200, "{\"id\":\"" + id + "\",\"creada\":false}");
+                }
 
             } else if (metodo.equals("POST") && ruta.equals("/api/cifrar")) {
                 byte[] plano = ex.getRequestBody().readAllBytes();
@@ -97,23 +88,6 @@ public class ServidorCripto {
                     if (!d.isBlank() && !dest.contains(id(d))) dest.add(id(d));
                 if (dest.isEmpty()) throw new IllegalArgumentException("Se necesita al menos un destinatario");
                 binario(ex, servicios.cifrar(plano, requerido(q, "nombre"), dest), null);
-
-            } else if (metodo.equals("POST") && ruta.equals("/api/firmar")) {
-                byte[] contenedor = ex.getRequestBody().readAllBytes();
-                binario(ex, servicios.firmar(contenedor, id(requerido(q, "firmante"))), null);
-
-            } else if (metodo.equals("POST") && ruta.equals("/api/descifrar")) {
-                byte[] contenedor = ex.getRequestBody().readAllBytes();
-                Map<String, byte[]> firmas = new LinkedHashMap<>();
-                for (String par : requerido(q, "firmas").split(",")) {
-                    if (par.isBlank()) continue;
-                    String[] p = par.split(":", 2);
-                    if (p.length != 2) throw new IllegalArgumentException("Formato de firmas inválido");
-                    firmas.put(id(p[0]), Base64.getUrlDecoder().decode(p[1]));
-                }
-                if (firmas.isEmpty()) throw new SecurityException("No hay firmas que verificar");
-                Servicios.Abierto a = servicios.descifrarYAutenticar(contenedor, id(requerido(q, "receptor")), firmas);
-                binario(ex, a.contenido, URLEncoder.encode(a.nombre, StandardCharsets.UTF_8));
 
             } else {
                 ex.sendResponseHeaders(404, -1);

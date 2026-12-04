@@ -30,12 +30,12 @@
         <div class="sda-aviso sda-aviso-mal">
             <svg width="44" height="44" style="flex:none" aria-hidden="true"><use href="#sello-mal" /></svg>
             <div>
-                <strong>Archivo alterado o firma inválida</strong><br />
-                @TempData["Seguridad"]<br />
-                <small>No se abrió. Cambió después de firmarse o la firma no es de quien dice.</small>
+                <strong>Falló la validación de la firma</strong><br />
+                @TempData["Seguridad"]
             </div>
         </div>
     }
+    <div id="sda-operacion-mensaje" class="sda-aviso" role="status" aria-live="polite" style="display:none;"></div>
 
     <div class="sda-detalle">
         <div>
@@ -70,40 +70,38 @@
                 </div>
             </div>
 
-            @if (Model.EsPropietario)
-            {
-                <div class="sda-ataque">
-                    <h2>Demostración de ataque</h2>
-                    <p>Cambia un solo bit del archivo cifrado guardado. Después pulsa «Comprobar» y verás cómo se detecta. Daña el archivo de forma permanente: úsalo con uno de prueba.</p>
-                    <form asp-action="Alterar" asp-route-id="@a.Id" method="post"
-                          onsubmit="return confirm('Se alterará 1 bit del archivo cifrado. ¿Continuar?');">
-                        <button class="sda-btn sda-btn-borde" style="padding:.55rem 1.1rem;font-size:.9rem;">Simular alteración</button>
-                    </form>
-                </div>
-            }
         </div>
 
         <aside class="sda-acciones sda-panel">
+            @if (Model.PuedeFirmar || (Model.PuedeAbrir && !abogadoEsperando))
+            {
+                <div>
+                    <label for="sdaLlavePrivada">Tu archivo de llaves privadas</label>
+                    <input id="sdaLlavePrivada" type="file" accept=".json,application/json" />
+                    <small>La llave se procesa en este navegador; no se envía al servidor.</small>
+                </div>
+            }
             @if (Model.PuedeFirmar)
             {
-                <form asp-action="Firmar" asp-route-id="@a.Id" method="post">
+                <form asp-action="Firmar" asp-route-id="@a.Id" method="post" data-operacion="firmar" data-archivo-id="@a.Id">
+                    <input type="hidden" name="Firma" />
                     <button class="sda-btn sda-btn-azul"><svg class="sda-icono"><use href="#sello" /></svg> Firmar archivo</button>
                 </form>
             }
             @if (Model.PuedeAbrir)
             {
-                <form asp-action="Descargar" asp-route-id="@a.Id" method="post">
+                <form asp-action="Descargar" asp-route-id="@a.Id" method="post" data-operacion="descargar" data-archivo-id="@a.Id">
                     <button class="sda-btn @(Model.PuedeFirmar ? "sda-btn-borde" : "sda-btn-azul")" disabled="@abogadoEsperando">
                         <svg class="sda-icono"><use href="#i-candado" /></svg> Abrir y descargar
                     </button>
                 </form>
                 <small>Comprueba las firmas y lo guarda en tu equipo.</small>
-                <form asp-action="Verificar" asp-route-id="@a.Id" method="post">
+                <form asp-action="Verificar" asp-route-id="@a.Id" method="post" data-operacion="verificar" data-archivo-id="@a.Id">
                     <button class="sda-btn sda-btn-borde" disabled="@abogadoEsperando">
                         <svg class="sda-icono"><use href="#i-ojo" /></svg> Solo comprobar
                     </button>
                 </form>
-                <small>Confirma que nadie lo cambió, sin descargarlo.</small>
+                <small>Comprueba si las firmas son válidas.</small>
 
             }
             else
@@ -113,19 +111,19 @@
             <p class="sda-estado-compacto">
                 @if (Model.PuedeFirmar)
                 {
-                    <text><strong>Te toca firmar.</strong> Al firmar confirmas que aceptas este archivo.</text>
+                    <span><strong>Te toca firmar.</strong> Al firmar confirmas que aceptas este archivo.</span>
                 }
                 else if (abogadoEsperando)
                 {
-                    <text>Se habilitará cuando @string.Join(" y ", a.Requeridos) lo hayan firmado.</text>
+                    <span>Se habilitará cuando @string.Join(" y ", a.Requeridos) lo hayan firmado.</span>
                 }
                 else if (!completo)
                 {
-                    <text>Pendiente de firma: @string.Join(", ", Model.Pendientes). El archivo está protegido.</text>
+                    <span>Pendiente de firma: @string.Join(", ", Model.Pendientes). El archivo está protegido.</span>
                 }
                 else
                 {
-                    <text><strong>Firmado y protegido.</strong> Todo en orden.</text>
+                    <span><strong>Firmado y protegido</strong></span>
                 }
             </p>
             @if (TempData["Ok"] != null)

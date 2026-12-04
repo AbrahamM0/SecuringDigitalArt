@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Data.SqlClient;
 using System.Data;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using WebApp.Models;
 using WebApp.Services;
 
@@ -11,7 +12,7 @@ namespace WebApp.Controllers
 {
     /// <summary>
     /// Reglas del problema "Securing Digital Art":
-    ///  - contrato : lo sube cliente o artista; va para la contraparte y el abogado. Deben firmarlo cliente Y artista.
+    ///  - contrato : lo sube el artista; va para el cliente y el abogado. Deben firmarlo cliente Y artista.
     ///               El abogado solo lo recibe/resguarda (no firma) y solo puede abrirlo cuando ya esta firmado por ambos.
     ///  - foto     : la sube el cliente solo para el artista (y la firma el cliente).
     ///  - pintura  : la sube el artista solo para el cliente (y la firma el artista).
@@ -39,7 +40,7 @@ namespace WebApp.Controllers
         // ---------------- reglas por rol ----------------
         private static string[] TiposPorRol(string rol) => rol switch
         {
-            "cliente" => new[] { "contrato", "foto" },
+            "cliente" => new[] { "foto" },
             "artista" => new[] { "contrato", "pintura" },
             _ => Array.Empty<string>()                      // el abogado solo recibe
         };
@@ -79,99 +80,101 @@ namespace WebApp.Controllers
         [ValidateAntiForgeryToken]
         [RequestSizeLimit(60_000_000)]
         [RequestFormLimits(MultipartBodyLengthLimit = 60_000_000)]
-        public async Task<IActionResult> Subir(SubirArchivoViewModel vm)
+        public async Task<IActionResult> PrepararSubida(SubirArchivoViewModel vm)
         {
-            await LlenarFormularioAsync(vm);
-
-            if (vm.Tipo == null || !vm.TiposPermitidos.Contains(vm.Tipo))
-                ModelState.AddModelError(nameof(vm.Tipo), "Tu rol no puede subir ese tipo de archivo");
-
-            // La contraparte y el abogado deben ser usuarios reales con el rol correcto (no confiamos en el formulario)
-            string? contraparte = vm.Contrapartes
-                .FirstOrDefault(u => string.Equals(u.Usuario, vm.Contraparte?.Trim(), StringComparison.OrdinalIgnoreCase))?.Usuario.ToLowerInvariant();
-            if (contraparte == null)
-                ModelState.AddModelError(nameof(vm.Contraparte), $"Elige un {vm.EtiquetaContraparte.ToLower()} valido");
-
-            string? abogado = null;
-            if (vm.Tipo == "contrato")
-            {
-                abogado = vm.Abogados
-                    .FirstOrDefault(u => string.Equals(u.Usuario, vm.Abogado?.Trim(), StringComparison.OrdinalIgnoreCase))?.Usuario.ToLowerInvariant();
-                if (abogado == null)
-                    ModelState.AddModelError(nameof(vm.Abogado), "Elige el abogado que resguardara el contrato");
-            }
-
-            if (!ModelState.IsValid) return View(vm);
-
-            byte[] plano;
-            using (var ms = new MemoryStream())
-            {
-                await vm.Archivo!.CopyToAsync(ms);
-                plano = ms.ToArray();
-            }
-            if (plano.Length == 0)
-            {
-                ModelState.AddModelError(nameof(vm.Archivo), "El archivo esta vacio");
-                return View(vm);
-            }
-
-            // Quienes podran abrirlo: yo + contraparte (+ abogado en contratos)
-            var todos = new List<string> { UserName, contraparte! };
-            if (abogado != null) todos.Add(abogado);
+            var (contraparte, abogado, todos) = await ValidarSubidaAsync(vm);
+            if (!ModelState.IsValid)
+                return BadRequest(new { mensaje = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage });
+            if (vm.Archivo == null || vm.Archivo.Length == 0)
+                return BadRequest(new { mensaje = "Selecciona un archivo no vacío." });
 
             try
             {
-                foreach (var id in todos) await _cripto.AsegurarLlavesAsync(id);
+                foreach (var destinatario in todos)
+                    await _cripto.AsegurarLlavesAsync(destinatario);
 
-                string nombre = Path.GetFileName(vm.Archivo!.FileName);
-                byte[] contenedor = await _cripto.CifrarAsync(plano, nombre, todos);
-                byte[] firma = await _cripto.FirmarAsync(contenedor, UserName);   // siempre se firma al subir
-
-                await using var con = Conectar();
-                await con.OpenAsync();
-                await using var tx = (SqlTransaction)await con.BeginTransactionAsync();
-
-                int idArchivo;
-                await using (var cmd = new SqlCommand(@"
-                    INSERT INTO Archivo (Tipo, Nombre, Id_propietario, Contenedor)
-                    OUTPUT INSERTED.Id_archivo
-                    VALUES (@tipo, @nombre, @prop, @cont)", con, tx))
+                await using var ms = new MemoryStream();
+                await vm.Archivo.CopyToAsync(ms);
+                string nombre = Path.GetFileName(vm.Archivo.FileName);
+                byte[] contenedor = await _cripto.CifrarAsync(ms.ToArray(), nombre, todos);
+                return Ok(new
                 {
-                    cmd.Parameters.Add("@tipo", SqlDbType.VarChar, 20).Value = vm.Tipo;
-                    cmd.Parameters.Add("@nombre", SqlDbType.NVarChar, 255).Value = nombre;
-                    cmd.Parameters.Add("@prop", SqlDbType.Int).Value = UserId;
-                    cmd.Parameters.Add("@cont", SqlDbType.VarBinary, -1).Value = contenedor;
-                    idArchivo = (int)(await cmd.ExecuteScalarAsync())!;
-                }
-
-                await using (var cmd = new SqlCommand(@"
-                    INSERT INTO ArchivoDestinatario (Id_archivo, Id_usuario)
-                    SELECT @id, Id_usuario FROM usuario WHERE LOWER(usuario) IN (SELECT value FROM STRING_SPLIT(@lista, ','))",
-                    con, tx))
-                {
-                    cmd.Parameters.Add("@id", SqlDbType.Int).Value = idArchivo;
-                    cmd.Parameters.Add("@lista", SqlDbType.NVarChar, -1).Value = string.Join(",", todos);
-                    await cmd.ExecuteNonQueryAsync();
-                }
-
-                await GuardarFirmaAsync(con, tx, idArchivo, UserId, firma);
-                await tx.CommitAsync();
-
-                TempData["Ok"] = vm.Tipo == "contrato"
-                    ? "Contrato cifrado y firmado por ti. Falta la firma de la contraparte."
-                    : "Archivo cifrado y firmado correctamente.";
-                return RedirectToAction(nameof(Detalle), new { id = idArchivo });
+                    contenedor = Convert.ToBase64String(contenedor),
+                    nombre,
+                    tipo = vm.Tipo,
+                    contraparte,
+                    abogado
+                });
             }
-            catch (CriptoException ex)
-            {
-                ModelState.AddModelError(string.Empty, ex.Message);
-                return View(vm);
-            }
+            catch (CriptoException ex) { return BadRequest(new { mensaje = ex.Message }); }
             catch (HttpRequestException)
             {
-                ModelState.AddModelError(string.Empty, "No se pudo conectar con el servicio criptografico (Java). Verifica que este encendido.");
-                return View(vm);
+                return StatusCode(503, new { mensaje = "No se pudo conectar con el servicio criptográfico Java." });
             }
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [RequestSizeLimit(120_000_000)]
+        [RequestFormLimits(MultipartBodyLengthLimit = 120_000_000)]
+        public async Task<IActionResult> GuardarSubida(GuardarArchivoRequest request)
+        {
+            var (_, _, todos) = await ResolverDestinosAsync(request.Tipo, request.Contraparte, request.Abogado);
+            if (!ModelState.IsValid)
+                return BadRequest(new { mensaje = ModelState.Values.SelectMany(v => v.Errors).First().ErrorMessage });
+
+            byte[] contenedor;
+            byte[] firma;
+            try
+            {
+                contenedor = Convert.FromBase64String(request.Contenedor!);
+                firma = Convert.FromBase64String(request.Firma!);
+            }
+            catch (FormatException)
+            {
+                return BadRequest(new { mensaje = "El contenedor o la firma tienen formato inválido." });
+            }
+
+            if (contenedor.Length == 0 || contenedor.Length > 60_000_000)
+                return BadRequest(new { mensaje = "El archivo cifrado está vacío o supera el límite permitido." });
+            if (string.IsNullOrWhiteSpace(request.Nombre) || Path.GetFileName(request.Nombre).Length > 255)
+                return BadRequest(new { mensaje = "El nombre del archivo está vacío o supera los 255 caracteres." });
+            if (!await VerificarFirmaUsuarioAsync(contenedor, firma, UserName))
+                return BadRequest(new { mensaje = "La firma no corresponde a tu llave pública registrada. No se guardó el archivo." });
+
+            string nombre = Path.GetFileName(request.Nombre!);
+
+            await using var con = Conectar();
+            await con.OpenAsync();
+            await using var tx = (SqlTransaction)await con.BeginTransactionAsync();
+
+            int idArchivo;
+            await using (var cmd = new SqlCommand(@"
+                INSERT INTO Archivo (Tipo, Nombre, Id_propietario, Contenedor)
+                OUTPUT INSERTED.Id_archivo
+                VALUES (@tipo, @nombre, @prop, @cont)", con, tx))
+            {
+                cmd.Parameters.Add("@tipo", SqlDbType.VarChar, 20).Value = request.Tipo!;
+                cmd.Parameters.Add("@nombre", SqlDbType.NVarChar, 255).Value = nombre;
+                cmd.Parameters.Add("@prop", SqlDbType.Int).Value = UserId;
+                cmd.Parameters.Add("@cont", SqlDbType.VarBinary, -1).Value = contenedor;
+                idArchivo = (int)(await cmd.ExecuteScalarAsync())!;
+            }
+
+            await using (var cmd = new SqlCommand(@"
+                INSERT INTO ArchivoDestinatario (Id_archivo, Id_usuario)
+                SELECT @id, Id_usuario FROM usuario
+                WHERE LOWER(usuario) IN (SELECT value FROM STRING_SPLIT(@lista, ','))",
+                con, tx))
+            {
+                cmd.Parameters.Add("@id", SqlDbType.Int).Value = idArchivo;
+                cmd.Parameters.Add("@lista", SqlDbType.NVarChar, -1).Value = string.Join(",", todos);
+                await cmd.ExecuteNonQueryAsync();
+            }
+
+            await GuardarFirmaAsync(con, tx, idArchivo, UserId, firma);
+            await tx.CommitAsync();
+            return Ok(new { url = Url.Action(nameof(Detalle), new { id = idArchivo }) });
         }
 
         // =================== DETALLE ===================
@@ -203,7 +206,7 @@ namespace WebApp.Controllers
         // =================== FIRMAR ===================
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Firmar(int id)
+        public async Task<IActionResult> Firmar(int id, [FromForm] string? firma)
         {
             await using var con = Conectar();
             await con.OpenAsync();
@@ -226,118 +229,142 @@ namespace WebApp.Controllers
                 return RedirectToAction(nameof(Detalle), new { id });
             }
 
-            try
+            byte[] firmaBytes;
+            try { firmaBytes = Convert.FromBase64String(firma ?? string.Empty); }
+            catch (FormatException)
             {
-                byte[] contenedor = await LeerContenedorAsync(con, id);
-                byte[] firma = await _cripto.FirmarAsync(contenedor, UserName);
-                await GuardarFirmaAsync(con, null, id, UserId, firma);
-                TempData["Ok"] = "Firma registrada.";
+                TempData["Error"] = "La firma enviada no tiene un formato válido.";
+                return RedirectToAction(nameof(Detalle), new { id });
             }
-            catch (CriptoException ex) { TempData["Error"] = ex.Message; }
-            catch (HttpRequestException) { TempData["Error"] = "No se pudo conectar con el servicio criptografico."; }
 
+            byte[] contenedor = await LeerContenedorAsync(con, id);
+            if (!await VerificarFirmaUsuarioAsync(contenedor, firmaBytes, UserName))
+            {
+                TempData["Seguridad"] = "La firma no corresponde a la llave pública registrada. No se guardó.";
+                return RedirectToAction(nameof(Detalle), new { id });
+            }
+
+            await GuardarFirmaAsync(con, null, id, UserId, firmaBytes);
+            TempData["Ok"] = "Firma registrada y validada.";
             return RedirectToAction(nameof(Detalle), new { id });
         }
 
-        // =================== VERIFICAR (sin descargar) ===================
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Verificar(int id)
-        {
-            var r = await AbrirAsync(id);
-            if (r.Error != null) return RedirectToAction(nameof(Detalle), new { id });
-
-            TempData["Ok"] = $"Verificacion exitosa: integridad correcta y firmas VALIDAS de {string.Join(", ", r.Firmantes)}.";
-            return RedirectToAction(nameof(Detalle), new { id });
-        }
-
-        // =================== DESCARGAR (verifica y descifra) ===================
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Descargar(int id)
-        {
-            var r = await AbrirAsync(id);
-            if (r.Error != null) return RedirectToAction(nameof(Detalle), new { id });
-
-            if (!new FileExtensionContentTypeProvider().TryGetContentType(r.Nombre!, out var tipo))
-                tipo = "application/octet-stream";
-            return File(r.Contenido!, tipo, r.Nombre);
-        }
-
-        // =================== DEMO: simular ataque (como la opcion 5 de Prueba.java) ===================
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Alterar(int id)
+        [HttpGet]
+        public async Task<IActionResult> Paquete(int id)
         {
             await using var con = Conectar();
             await con.OpenAsync();
             var item = (await ListarAsync(con, UserId, id)).FirstOrDefault();
             if (item == null) return NotFound();
-            if (!string.Equals(item.Propietario, UserName, StringComparison.OrdinalIgnoreCase)) return StatusCode(403);
 
-            byte[] b = await LeerContenedorAsync(con, id);
-            b[b.Length / 2] ^= 1;
-            await using var cmd = new SqlCommand("UPDATE Archivo SET Contenedor = @c WHERE Id_archivo = @id", con);
-            cmd.Parameters.Add("@c", SqlDbType.VarBinary, -1).Value = b;
-            cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
-            await cmd.ExecuteNonQueryAsync();
-
-            TempData["Error"] = "Se altero 1 bit del archivo cifrado. Ahora pulsa Verificar y veras que se detecta.";
-            return RedirectToAction(nameof(Detalle), new { id });
-        }
-
-        // =================== Auxiliares ===================
-        private record Apertura(string? Error, string? Nombre, byte[]? Contenido, List<string> Firmantes);
-
-        /// <summary>Verifica todas las firmas guardadas y descifra para el usuario actual. Deja el mensaje en TempData si falla.</summary>
-        private async Task<Apertura> AbrirAsync(int id)
-        {
-            await using var con = Conectar();
-            await con.OpenAsync();
-            var item = (await ListarAsync(con, UserId, id)).FirstOrDefault();
-            if (item == null) return new Apertura("No existe", null, null, new());
-
-            // El abogado solo recibe contratos ya firmados por ambas partes
             string rol = await RolActualAsync(con);
             var pendientes = PendientesDe(item);
             if (rol == "abogado" && pendientes.Count > 0)
-            {
-                TempData["Error"] = $"El contrato aun no esta firmado por: {string.Join(", ", pendientes)}.";
-                return new Apertura("pendiente", null, null, new());
-            }
+                return Conflict(new { mensaje = $"El contrato aún no está firmado por: {string.Join(", ", pendientes)}." });
 
-            var firmas = new Dictionary<string, byte[]>();
+            var firmas = new List<object>();
+            bool faltaLlavePublica = false;
             await using (var cmd = new SqlCommand(@"
-                SELECT LOWER(u.usuario), f.Firma
-                FROM ArchivoFirma f JOIN usuario u ON u.Id_usuario = f.Id_usuario
+                SELECT LOWER(u.usuario), f.Firma, l.PubFirma
+                FROM ArchivoFirma f
+                JOIN usuario u ON u.Id_usuario = f.Id_usuario
+                LEFT JOIN LlaveUsuario l ON LOWER(l.Usuario) = LOWER(u.usuario)
                 WHERE f.Id_archivo = @id", con))
             {
                 cmd.Parameters.Add("@id", SqlDbType.Int).Value = id;
                 await using var rd = await cmd.ExecuteReaderAsync();
-                while (await rd.ReadAsync()) firmas[rd.GetString(0)] = (byte[])rd[1];
+                while (await rd.ReadAsync())
+                {
+                    if (rd.IsDBNull(2))
+                    {
+                        faltaLlavePublica = true;
+                        continue;
+                    }
+
+                    firmas.Add(new
+                    {
+                        usuario = rd.GetString(0),
+                        firma = Convert.ToBase64String((byte[])rd[1]),
+                        llavePublica = Convert.ToBase64String((byte[])rd[2])
+                    });
+                }
             }
 
+            if (faltaLlavePublica)
+                return Conflict(new { mensaje = "No se encontró la llave pública de uno o más firmantes." });
             if (firmas.Count == 0)
+                return Conflict(new { mensaje = "El archivo no tiene firmas para verificar." });
+
+            byte[] contenedor = await LeerContenedorAsync(con, id);
+            return Ok(new { contenedor = Convert.ToBase64String(contenedor), firmas });
+        }
+
+        // =================== Auxiliares ===================
+        private async Task<(string? Contraparte, string? Abogado, List<string> Destinatarios)> ValidarSubidaAsync(
+            SubirArchivoViewModel vm)
+        {
+            return await ResolverDestinosAsync(vm.Tipo, vm.Contraparte, vm.Abogado);
+        }
+
+        private async Task<(string? Contraparte, string? Abogado, List<string> Destinatarios)> ResolverDestinosAsync(
+            string? tipo, string? contraparteIngresada, string? abogadoIngresado)
+        {
+            var vm = new SubirArchivoViewModel { Tipo = tipo };
+            await LlenarFormularioAsync(vm);
+
+            if (tipo == null || !vm.TiposPermitidos.Contains(tipo))
+                ModelState.AddModelError(nameof(vm.Tipo), "Tu rol no puede subir ese tipo de archivo");
+
+            string? contraparte = vm.Contrapartes
+                .FirstOrDefault(u => string.Equals(u.Usuario, contraparteIngresada?.Trim(), StringComparison.OrdinalIgnoreCase))
+                ?.Usuario.ToLowerInvariant();
+            if (contraparte == null)
+                ModelState.AddModelError(nameof(vm.Contraparte), $"Elige un {vm.EtiquetaContraparte.ToLower()} válido");
+
+            string? abogado = null;
+            if (tipo == "contrato")
             {
-                TempData["Error"] = "El archivo no tiene firmas: no se puede comprobar su autenticidad.";
-                return new Apertura("sin firmas", null, null, new());
+                abogado = vm.Abogados
+                    .FirstOrDefault(u => string.Equals(u.Usuario, abogadoIngresado?.Trim(), StringComparison.OrdinalIgnoreCase))
+                    ?.Usuario.ToLowerInvariant();
+                if (abogado == null)
+                    ModelState.AddModelError(nameof(vm.Abogado), "Elige el abogado que resguardará el contrato");
             }
 
+            var destinatarios = new List<string> { UserName };
+            if (contraparte != null) destinatarios.Add(contraparte);
+            if (abogado != null) destinatarios.Add(abogado);
+            return (contraparte, abogado, destinatarios);
+        }
+
+        private async Task<bool> VerificarFirmaUsuarioAsync(byte[] contenedor, byte[] firma, string usuario)
+        {
+            await using var con = Conectar();
+            await con.OpenAsync();
+            await using var cmd = new SqlCommand(
+                "SELECT PubFirma FROM LlaveUsuario WHERE Usuario = @usuario", con);
+            cmd.Parameters.Add("@usuario", SqlDbType.VarChar, 50).Value = usuario;
+            var value = await cmd.ExecuteScalarAsync();
+            return value is byte[] llavePublica && VerificarFirma(contenedor, firma, llavePublica);
+        }
+
+        private static bool VerificarFirma(byte[] contenedor, byte[] firma, byte[] llavePublica)
+        {
             try
             {
-                byte[] contenedor = await LeerContenedorAsync(con, id);
-                var (nombre, contenido) = await _cripto.DescifrarAsync(contenedor, UserName, firmas);
-                return new Apertura(null, nombre, contenido, firmas.Keys.ToList());
+                using RSA rsa = RSA.Create();
+                rsa.ImportSubjectPublicKeyInfo(llavePublica, out int bytesRead);
+                return bytesRead == llavePublica.Length
+                    && rsa.KeySize >= 2048
+                    && rsa.VerifyData(
+                        contenedor,
+                        firma,
+                        HashAlgorithmName.SHA256,
+                        RSASignaturePadding.Pss);
             }
-            catch (CriptoException ex)
+            catch (CryptographicException)
             {
-                TempData[ex.EsSeguridad ? "Seguridad" : "Error"] = ex.Message;
-                return new Apertura(ex.Message, null, null, new());
-            }
-            catch (HttpRequestException)
-            {
-                TempData["Error"] = "No se pudo conectar con el servicio criptografico.";
-                return new Apertura("conexion", null, null, new());
+                return false;
             }
         }
 

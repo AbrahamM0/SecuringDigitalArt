@@ -30,7 +30,15 @@
         }
         else
         {
-            <form asp-action="Subir" method="post" enctype="multipart/form-data" novalidate>
+            <div id="sda-operacion-mensaje" class="sda-aviso" role="status" aria-live="polite" style="display:none;"></div>
+            @if (Model.Rol == "cliente")
+            {
+                <div class="sda-aviso sda-aviso-info">
+                    El artista sube el contrato. Cuando lo recibas, podrás revisarlo y firmarlo desde Mis archivos.
+                </div>
+            }
+            <form asp-action="PrepararSubida" method="post" enctype="multipart/form-data"
+                  data-guardar-url="@Url.Action("GuardarSubida", "Archivos")" novalidate>
                 <div asp-validation-summary="ModelOnly" class="sda-aviso sda-aviso-mal"></div>
 
                 <div class="sda-bloque">
@@ -60,6 +68,12 @@
                         <input asp-for="Archivo" type="file" />
                     </label>
                     <span asp-validation-for="Archivo" class="sda-error"></span>
+                </div>
+
+                <div class="sda-bloque">
+                    <label for="llavePrivada">Tu archivo de llaves privadas</label>
+                    <input id="llavePrivada" type="file" accept=".json,application/json" required />
+                    <div class="sda-pista">La llave se procesa en este navegador; no se envía al servidor.</div>
                 </div>
 
                 <div class="sda-bloque">
